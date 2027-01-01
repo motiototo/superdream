@@ -1,0 +1,45 @@
+workflows:
+  ios-unsigned:
+    name: iOS unsigned IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install tools
+        script: |
+          brew list cmake >/dev/null 2>&1 || brew install cmake
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodebuild -version
+      - name: Metal toolchain
+        script: |
+          xcodebuild -downloadComponent MetalToolchain || true
+      - name: Setup
+        script: |
+          chmod +x ./setup
+          ./setup < /dev/null
+      - name: Build unsigned
+        script: |
+          xcodebuild build \
+            -project ios/superdream.xcodeproj \
+            -scheme superdream \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM=""
+      - name: Package IPA
+        script: |
+          APP=$(find build/DerivedData/Build/Products -maxdepth 2 -name "*.app" | head -1)
+          echo "APP=$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry superdream-unsigned.ipa Payload
+          ls -lh superdream-unsigned.ipa
+    artifacts:
+      - superdream-unsigned.ipa
