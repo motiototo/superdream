@@ -1,0 +1,79 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 27.2
+        run: |
+          ls /Applications | grep -i xcode
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install tools
+        run: |
+          brew list cmake >/dev/null 2>&1 || brew install cmake
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          cmake --version
+          xcodegen --version
+          python3 -V
+
+      - name: Download Metal toolchain
+        run: |
+          xcodebuild -downloadComponent MetalToolchain
+          xcrun --sdk iphoneos metal --version
+
+      - name: Run setup
+        timeout-minutes: 20
+        run: |
+          chmod +x ./setup
+          ./setup < /dev/null
+
+      - name: List schemes
+        run: |
+          find . -name "*.xcodeproj" -maxdepth 3
+          xcodebuild -list -project ios/superdream.xcodeproj
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild build \
+            -project ios/superdream.xcodeproj \
+            -scheme superdream \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM=""
+
+      - name: Package IPA
+        run: |
+          APP=$(find build/DerivedData/Build/Products -maxdepth 2 -name "*.app" | head -1)
+          echo "APP=$APP"
+          test -n "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry superdream-unsigned.ipa Payload
+          unzip -l superdream-unsigned.ipa | head -20
+          ls -lh superdream-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: superdream-unsigned-ipa
+          path: superdream-unsigned.ipa
+          if-no-files-found: error
