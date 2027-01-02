@@ -2,6 +2,7 @@
 // change before the new grid arrives. Reject that intermediate state.
 #include "GameRead.h"
 #include "EmeraldVersion.h"
+#include "EmeraldAddrs.h"
 #include "Game.h"
 #include "Props.h"
 #include "PyramidGrid.h"
@@ -32,7 +33,7 @@ static unsigned alternateRegion(unsigned id) {
 static unsigned mapHeader(const GameReadPort *c, unsigned id) {
     unsigned group = id & 255;
     if (group >= 34) return 0;
-    unsigned table = c->word(0x08486578 + group * 4);
+    unsigned table = c->word(kEmeraldAddrsEN0.gMapGroups + group * 4);
     if (table < 0x08000000 || table >= 0x09000000) return 0;
     unsigned header = c->word(table + (id >> 8) * 4);
     return header >= 0x08000000 && header < 0x09000000 ? header : 0;
@@ -42,8 +43,8 @@ static bool loadedAlternate(const GameReadPort *c, unsigned index, unsigned save
                             unsigned header, unsigned layout) {
     return index && header && save >= 0x02000000 && save <= 0x02040000-52 &&
            !(save & 3) && c->half(save + 0x32) == index &&
-           layout == c->word(0x08481dd4 + (index - 1) * 4) &&
-           c->word(0x0203731c) == c->word(header + 4);
+           layout == c->word(kEmeraldAddrsEN0.gMapLayouts + (index - 1) * 4) &&
+           c->word(kEmeraldAddrsEN0.gMapHeader_events) == c->word(header + 4);
 }
 
 int regionPresentationID(int map) {
@@ -51,9 +52,9 @@ int regionPresentationID(int map) {
     if (!index) return map;
     const GameReadPort *c = gameReadFrame();
     if (!c) return map;
-    unsigned save = c->word(0x03005d8c);
+    unsigned save = c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr);
     if (loadedAlternate(c, index, save, mapHeader(c, map),
-                        c->word(0x02037318)) &&
+                        c->word(kEmeraldAddrsEN0.gMapHeader)) &&
         c->half(save + 4) == map) {
       int scene = shoalScene(map);
       return scene != map ? scene : map + 65536;
@@ -62,17 +63,17 @@ int regionPresentationID(int map) {
 }
 
 static int regionLayout(const GameReadPort *c) {
-    unsigned save = c->word(0x03005d8c);
+    unsigned save = c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr);
     if (save < 0x02000000 || save > 0x02040000 - 6) return -1;
     unsigned id = c->half(save + 4);
     unsigned header = mapHeader(c, id);
     if (!header) return -1;
-    unsigned layout = c->word(0x02037318);
+    unsigned layout = c->word(kEmeraldAddrsEN0.gMapHeader);
     if (loadedAlternate(c, alternateRegion(id), save, header, layout)) return (int)id;
     // The storm changes the lagoon's water metatiles and makes a temporary
     // reef in front of the gym. Read its real collision until the city clears.
     if (id == 0x0700 && layout == 0x08469200 && save <= 0x02040000-52 &&
-        c->half(save+0x32) == 357 && c->word(0x0203731c) == 0x08527574)
+        c->half(save+0x32) == 357 && c->word(kEmeraldAddrsEN0.gMapHeader_events) == 0x08527574)
         return (int)id;
     // Only the professor's lab swaps in this postgame gift table.
     if (id == 0x401 && layout == 0x08480dac) return (int)id;
@@ -94,7 +95,7 @@ int regionDestination(void) {
 
 int regionMap(void) {
     const GameReadPort *c = gameReadFrame();
-    if (!c || c->word(0x030022c4) != 0x08085e5d) return -1;
+    if (!c || c->word(kEmeraldAddrsEN0.gMain_callback2) != kEmeraldAddrsEN0.CB2_Overworld) return -1;
     return regionLayout(c);
 }
 
@@ -109,7 +110,7 @@ void regionCells(uint16_t *out, int count) {
   if (map < 0)
     return;
   const GameReadPort *c = gameReadFrame();
-  unsigned layout = c->word(0x02037318);
+  unsigned layout = c->word(kEmeraldAddrsEN0.gMapHeader);
   unsigned w = c->word(layout), h = c->word(layout + 4);
   if (map == PyramidFloorMap && !pyramidGridSize(c, &w, &h))
     return;
@@ -118,20 +119,20 @@ void regionCells(uint16_t *out, int count) {
     return;
   for (unsigned z = 0; z < h; z++)
     for (unsigned x = 0; x < w; x++)
-      *out++ = c->half(0x02032318 + 2 * ((z + 7) * (w + 15) + x + 7));
+      *out++ = c->half(kEmeraldAddrsEN0.sBackupMapData + 2 * ((z + 7) * (w + 15) + x + 7));
 }
 
 bool regionTileSolid(int mapID, int x, int z) {
     const GameReadPort *c = gameReadFrame();
     if (!c || mapID < 0 || regionLayout(c) != mapID) return false;
-    unsigned layout = c->word(0x02037318);
+    unsigned layout = c->word(kEmeraldAddrsEN0.gMapHeader);
     unsigned w = c->word(layout), h = c->word(layout + 4);
     if (mapID == PyramidFloorMap && !pyramidGridSize(c, &w, &h))
       return false;
     if (x < 0 || z < 0 || x >= (int)w || z >= (int)h ||
         (w + 15) * (h + 14) > 10240)
       return false;
-    return c->half(0x02032318 + 2*((z+7)*(w+15)+x+7)) & 0xc00;
+    return c->half(EMERALD_EN0_SBACKUPMAPDATA + 2*((z+7)*(w+15)+x+7)) & 0xc00;
 }
 
 int regionProps(int mapID, FieldProp *result, int capacity) {
@@ -144,12 +145,12 @@ int regionProps(int mapID, FieldProp *result, int capacity) {
       return 0;
     // The field remains visible during the challenge pan. Keep its props
     // while the matching grid exists, without re-enabling field movement.
-    if (c->word(0x030022c4) != 0x08085e5d) {
+    if (c->word(EMERALD_EN0_GMAIN_CALLBACK2) != EMERALD_EN0_CB2_OVERWORLD) {
         RegionPhase phase = regionPhase();
         if (phase != RegionBattlePan && phase != RegionBattleLoad) return 0;
     }
-    const unsigned save = c->word(0x03005d8c);
-    const unsigned events = c->word(0x0203731c);
+    const unsigned save = c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr);
+    const unsigned events = c->word(kEmeraldAddrsEN0.gMapHeader_events);
     if (save > 0x0203e000 || events < 0x08000000 || events >= 0x09000000) return 0;
     const unsigned count = c->byte(events);
     if (count > 64) return 0;
@@ -193,7 +194,7 @@ int regionProps(int mapID, FieldProp *result, int capacity) {
 // They are a party index until the trainer actually releases the ball.
 static int fieldCall(const GameReadPort *c, bool flash, unsigned *mon) {
   for (unsigned i = 0; i < 16; ++i) {
-    unsigned task = 0x03005e00 + i * 40;
+    unsigned task = kEmeraldAddrsEN0.gTasks + i * 40;
     if (c->byte(task + 4) != 1)
       continue;
     switch (c->word(task)) {
@@ -224,10 +225,10 @@ int fieldObstacleRead(FieldObstacle *out) {
     switch (c->word(0x03000e48)) {
     case 0: { // Flash is invoked from Party, before setflashradius.
       if (c->word(0x0203ceec) != 0x08137179 ||
-          c->word(0x0203cec8) != 0x080860c9 || c->byte(0x02037318 + 21) != 1 ||
+          c->word(0x0203cec8) != 0x080860c9 || c->byte(kEmeraldAddrsEN0.gMapHeader + 21) != 1 ||
           regionMap() < 0)
         return 0;
-      unsigned level = c->byte(c->word(0x03005d8c) + 0x30);
+      unsigned level = c->byte(c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr) + 0x30);
       if (level < 2 || level > 7)
         return 0;
       graphic = 0;
@@ -251,7 +252,7 @@ int fieldObstacleRead(FieldObstacle *out) {
     if (regionMap() < 0) return 0;
     unsigned avatar = 0;
     for (unsigned i=0; i<16; ++i) {
-        unsigned o=0x02037350+36*i;
+        unsigned o=kEmeraldAddrsEN0.gObjectEvents+36*i;
         if ((c->byte(o)&1) && c->byte(o+8)==255) { avatar=o; break; }
     }
     if (!avatar ||
@@ -266,7 +267,7 @@ int fieldObstacleRead(FieldObstacle *out) {
       return (int)phase;
     }
     for (unsigned i=0; i<16; ++i) {
-        unsigned o=0x02037350+36*i;
+        unsigned o=kEmeraldAddrsEN0.gObjectEvents+36*i;
         if (!(c->byte(o)&1) || c->byte(o+5)!=graphic ||
             c->half(o+16)!=x || c->half(o+18)!=z) continue;
         unsigned id=c->byte(o+8), move=c->byte(o+28);
@@ -298,7 +299,7 @@ int ferryPassenger(void) {
     int graphic = -1;
     bool boat = false;
     for (unsigned i = 0; i < 16; i++) {
-        unsigned o = 0x02037350 + 36*i;
+        unsigned o = kEmeraldAddrsEN0.gObjectEvents + 36*i;
         if (!(c->byte(o) & 1) || c->byte(o + 4) >= 64) continue;
         unsigned id = c->byte(o + 8), gfx = c->byte(o + 5);
         bool hidden = c->byte(o + 1) & 32;
@@ -323,7 +324,7 @@ int linerPassenger(int localID, FieldActor *out) {
     return -1;
   unsigned player = 0, ship = 0;
   for (unsigned i = 0; i < 16; ++i) {
-    unsigned o = 0x02037350 + 36 * i;
+    unsigned o = kEmeraldAddrsEN0.gObjectEvents + 36 * i;
     if (!(c->byte(o) & 1) || c->byte(o + 4) >= 64)
       continue;
     unsigned id = c->byte(o + 8), graphic = c->byte(o + 5);
@@ -352,7 +353,7 @@ int linerPassenger(int localID, FieldActor *out) {
 void shoreFootGrid(uint16_t *cells, int count) {
     const GameReadPort *c = gameReadFrame();
     if (!cells || count <= 0 || count > 10240 || !c || regionMap() < 0) return;
-    unsigned layout = c->word(0x02037318), traits[2];
+    unsigned layout = c->word(kEmeraldAddrsEN0.gMapHeader), traits[2];
     for (int k=0; k<2; ++k) {
         unsigned set = c->word(layout + 16 + 4*k);
         if (set < 0x08000000 || set >= 0x09000000) return;
@@ -374,15 +375,15 @@ void shoreFootGrid(uint16_t *cells, int count) {
 // actual task and jump counter so a mid-jump reload resumes in the air.
 int fieldSurfRead(SurfState *out) {
     const GameReadPort *c = gameReadFrame();
-    if (!out || !c || c->word(0x030022c4) != 0x08085e5d) return 0;
-    unsigned flags = c->byte(0x02037590);
-    bool swimming = flags & 8, diving = (flags & 16) && c->byte(0x02037318+23) == 5;
+    if (!out || !c || c->word(kEmeraldAddrsEN0.gMain_callback2) != kEmeraldAddrsEN0.CB2_Overworld) return 0;
+    unsigned flags = c->byte(kEmeraldAddrsEN0.gPlayerAvatar_flags);
+    bool swimming = flags & 8, diving = (flags & 16) && c->byte(kEmeraldAddrsEN0.gMapHeader+23) == 5;
     if (!swimming && !diving && !gameLocked()) return 0;
     unsigned phase = 0, call = 0;
     bool dive = false;
     if (gameLocked()) {
         for (int i=0; i<16; ++i) {
-            unsigned t = 0x03005e00 + i*40;
+            unsigned t = kEmeraldAddrsEN0.gTasks + i*40;
             if (c->byte(t+4) != 1) continue;
             unsigned fn = c->word(t);
             if (swimming && fn == 0x080b8d85) phase = 1;
@@ -399,7 +400,7 @@ int fieldSurfRead(SurfState *out) {
     }
     if (!phase && !swimming && !diving) return 0;
     for (int i=0; i<16; ++i) {
-        unsigned a = 0x02037350 + 36*i;
+        unsigned a = kEmeraldAddrsEN0.gObjectEvents + 36*i;
         if (!(c->byte(a)&1) || c->byte(a+8)!=255) continue;
         unsigned g=c->byte(a+5), slot=c->byte(a+4);
         if (slot>=64) return 0;
@@ -439,8 +440,8 @@ int fieldCableRead(FieldCable *out) {
     int source = script == 0x0822ab65 ? 19 : script == 0x0822ac99 ? 0x113 : -1;
     if (source < 0 || regionLayout(c) != source) return 0;
     int tick = -1;
-    switch (c->word(0x030022c4)) {
-    case 0x08085e5d: case 0x0814fcc9:
+    switch (c->word(kEmeraldAddrsEN0.gMain_callback2)) {
+    case EMERALD_EN0_CB2_OVERWORLD: case 0x0814fcc9:
         if (!gameLocked()) return 0;
         break;
     case 0x0815023d: case 0x08150259:
@@ -452,7 +453,7 @@ int fieldCableRead(FieldCable *out) {
     // The original hero object remains alive even after the OBJ graphics
     // have been replaced. Do not infer protagonist choice from a save name.
     for (unsigned i = 0; i < 16; i++) {
-        unsigned o = 0x02037350 + i*36;
+        unsigned o = kEmeraldAddrsEN0.gObjectEvents + i*36;
         if (!(c->byte(o) & 1) || c->byte(o+8) != 255) continue;
         int graphic = c->byte(o+5);
         if (graphic != 0 && graphic != 89) return 0;
@@ -467,7 +468,7 @@ int fieldCableRead(FieldCable *out) {
 int truckFrame(void) {
     const GameReadPort *c = gameReadFrame();
     if (!c || regionMap() != 0x2819 || !gameLocked()) return -1;
-    unsigned task = 0x03005e00 + 4 * 40;
+    unsigned task = kEmeraldAddrsEN0.gTasks + 4 * 40;
     if (c->byte(task + 4) != 1 || c->word(task) != 0x080fb36d) return -1;
     int age = c->half(task + 10);
     switch (c->half(task + 8)) {
@@ -477,7 +478,7 @@ int truckFrame(void) {
     case 3: {
         unsigned child = c->half(task + 14);
         if (child >= 16) return -1;
-        unsigned slot = 0x03005e00 + child * 40;
+        unsigned slot = kEmeraldAddrsEN0.gTasks + child * 40;
         if (c->byte(slot + 4) == 0) return 654;
         unsigned fn = c->word(slot);
         if (fn != 0x080fb1ad && fn != 0x080fb2c1) return -1;
@@ -499,18 +500,18 @@ static bool facilityEntry(const GameReadPort *c, unsigned callback) {
   unsigned id = c->half(0x02038bca), count = c->byte(0x020244e9);
   bool pike =
       (flags == PikeSingle || flags == PikePair || flags == PikeWild) &&
-      (callback == 0x08085e5d || callback == 0x08085e51) &&
+      (callback == EMERALD_EN0_CB2_OVERWORLD || callback == 0x08085e51) &&
       pikeRoster(c, flags, regionLayout(c),
-                 script + (callback == 0x08085e5d && flags != PikeWild));
-  bool arena = (callback == 0x08085e5d && script == 0x08257b94) ||
+                 script + (callback == EMERALD_EN0_CB2_OVERWORLD && flags != PikeWild));
+  bool arena = (callback == EMERALD_EN0_CB2_OVERWORLD && script == 0x08257b94) ||
                (callback == 0x08085e51 && script == 0x08257b95);
-  bool tent = (callback == 0x08085e5d && script == 0x08209a0a) ||
+  bool tent = (callback == EMERALD_EN0_CB2_OVERWORLD && script == 0x08209a0a) ||
               (callback == 0x08085e51 && script == 0x08209a0b);
-  bool tower = (callback == 0x08085e5d && script == 0x08242136) ||
+  bool tower = (callback == EMERALD_EN0_CB2_OVERWORLD && script == 0x08242136) ||
                (callback == 0x08085e51 && script == 0x08242137);
-  unsigned next = script + (callback == 0x08085e5d);
+  unsigned next = script + (callback == kEmeraldAddrsEN0.CB2_Overworld);
   bool challenge =
-      (callback == 0x08085e5d || callback == 0x08085e51) &&
+      (callback == EMERALD_EN0_CB2_OVERWORLD || callback == 0x08085e51) &&
       ((next == 0x0824c468 &&
         (flags == BattleDomeSingle || flags == BattleDomeDouble)) ||
        (id == 1022 && flags == BattleFactorySingle && next == 0x0825b104) ||
@@ -521,7 +522,7 @@ static bool facilityEntry(const GameReadPort *c, unsigned callback) {
   // the wild transition even for trainers. The summit uses waitstate.
   bool pyramid =
       pyramidBattle(flags) &&
-      (callback == 0x08085e5d || callback == 0x08085e51) &&
+      (callback == EMERALD_EN0_CB2_OVERWORLD || callback == 0x08085e51) &&
       pyramidRoster(c, flags, regionLayout(c),
                     id == PyramidKing && flags == PyramidSingle ? next
                                                                 : script);
@@ -538,7 +539,7 @@ static bool facilityEntry(const GameReadPort *c, unsigned callback) {
                        ? 0x080b05f1
                        : 0x08163a8d;
   for (unsigned i = 0; i < 16; ++i) {
-    unsigned p = 0x03005e00 + 40 * i;
+    unsigned p = kEmeraldAddrsEN0.gTasks + 40 * i;
     if (c->byte(p + 4) == 1 && c->word(p) == start)
       return true;
   }
@@ -555,7 +556,7 @@ static bool pushing(const GameReadPort *c, unsigned task) {
   unsigned slot = c->half(task + 10), facing = c->half(task + 12);
   if (slot >= 16 || facing < 1 || facing > 4 || c->half(task + 8) != 2)
     return false;
-  unsigned objects = 0x02037350, rock = objects + 36 * slot;
+  unsigned objects = kEmeraldAddrsEN0.gObjectEvents, rock = objects + 36 * slot;
   unsigned id = c->byte(rock + 8);
   if (!id || id > 64 || !(c->byte(rock) & 1) || c->byte(rock + 5) != 87 ||
       c->byte(rock + 28) != 3 + facing)
@@ -581,8 +582,8 @@ static bool padArrival(const GameReadPort *c, unsigned parent, unsigned spin,
   if ((map != 0x1818 && map != 0x1918) || !parent ||
       c->half(parent + 8) != !!spin)
     return false;
-  unsigned b = c->word(0x03005d8c);
-  unsigned events = c->word(0x0203731c);
+  unsigned b = c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr);
+  unsigned events = c->word(kEmeraldAddrsEN0.gMapHeader_events);
   unsigned index = c->byte(0x020322e6);
   if (b > 0x02040000 - 7 || c->half(0x020322e4) != map ||
       c->byte(b + 6) != index || events != c->word(mapHeader(c, map) + 4) ||
@@ -620,7 +621,7 @@ static bool padArrival(const GameReadPort *c, unsigned parent, unsigned spin,
   // While the trainer is above the 160px viewport, the sprite is culled
   // for four frames. The active player object remains on the landing pad.
   for (unsigned i = 0; i < 16; i++) {
-    unsigned o = 0x02037350 + i * 36;
+    unsigned o = kEmeraldAddrsEN0.gObjectEvents + i * 36;
     if (!(c->byte(o) & 1) || c->byte(o + 8) != 255 || !(c->byte(o + 2) & 1))
       continue;
     int face = c->byte(o + 24) & 15;
@@ -641,7 +642,7 @@ static bool padArrival(const GameReadPort *c, unsigned parent, unsigned spin,
 // hidden player tracks the director's camera. Read its position only. The
 // actors still come from the live object list, including staged walk-ons.
 static bool frontierStage(const GameReadPort *c, int map) {
-  unsigned save = c->word(0x03005d8c);
+  unsigned save = c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr);
   if (save < 0x02000000 || save > 0x02040000 - 0x153c || (save & 3))
     return false;
   unsigned mode = c->half(save + 0x1538), facility = c->half(save + 0x153a);
@@ -675,25 +676,25 @@ static bool frontierStage(const GameReadPort *c, int map) {
 bool facilityCamera(int map, FieldActor *out) {
   const GameReadPort *c = gameReadFrame();
   if (!c || !out || !emeraldCrcIsEN0(c) ||
-      c->word(0x030022c4) != 0x08085e5d || regionLayout(c) != map)
+      c->word(kEmeraldAddrsEN0.gMain_callback2) != kEmeraldAddrsEN0.CB2_Overworld || regionLayout(c) != map)
     return false;
   unsigned object = slateportCamera(c, map);
   if (!object) {
     // The Factory releases the entry lock for one tick before starting
     // its walk-on. The hidden camera object remains installed throughout.
     bool arriving = map == BattleFactoryRoom && !c->word(0x03000e48) &&
-                    c->word(0x03005e00) == 0x080ab1b1 &&
+                    c->word(kEmeraldAddrsEN0.gTasks) == 0x080ab1b1 &&
                     c->word(0x030022cc) == 0x08086391;
     if (!frontierStage(c, map) || (!c->byte(0x03000f2c) && !arriving))
       return false;
-    unsigned index = c->byte(0x02037594);
-    object = 0x02037350 + 36 * index;
+    unsigned index = c->byte(kEmeraldAddrsEN0.gPlayerAvatar_spriteId);
+    object = kEmeraldAddrsEN0.gObjectEvents + 36 * index;
     if (index >= 16 || c->byte(object + 8) != 255 ||
         (c->word(object) & 0x12001) != 0x12001)
       return false;
   }
   unsigned x = c->half(object + 16) - 7, z = c->half(object + 18) - 7;
-  unsigned layout = c->word(0x02037318);
+  unsigned layout = c->word(kEmeraldAddrsEN0.gMapHeader);
   if (x >= c->word(layout) || z >= c->word(layout + 4))
     return false;
   *out = (FieldActor){.id = 255,
@@ -734,11 +735,11 @@ int fieldDoorExit(RegionPhase phase, FieldActor *anchor) {
     map = 0x051a;
   else
     return -1;
-  unsigned events = c->word(0x0203731c);
+  unsigned events = c->word(kEmeraldAddrsEN0.gMapHeader_events);
   if (regionLayout(c) != map || c->word(mapHeader(c, map) + 4) != events)
     return -1;
   for (unsigned i = 0; i < 16; ++i) {
-    unsigned o = 0x02037350 + i * 36;
+    unsigned o = kEmeraldAddrsEN0.gObjectEvents + i * 36;
     if (c->byte(o + 8) != 255 || (c->word(o) & 0x12001) != 0x12001)
       continue;
     int x = c->half(o + 16) - 7, z = c->half(o + 18) - 7;
@@ -759,7 +760,7 @@ int fieldDoorExit(RegionPhase phase, FieldActor *anchor) {
       return -1;
     float t = entering || corridor ? 0 : 1;
     for (unsigned j = 0; closing && j < 16; ++j) {
-      unsigned p = 0x03005e00 + 40 * j;
+      unsigned p = kEmeraldAddrsEN0.gTasks + 40 * j;
       if (c->byte(p + 4) != 1 || c->word(p) != 0x0808a655)
         continue;
       if (c->half(p + 8) != 0x0849 || c->half(p + 10) != 0x6fa0 ||
@@ -788,7 +789,7 @@ int fieldDoorExit(RegionPhase phase, FieldActor *anchor) {
 // actual delay operand and counter, including after a mid-script restore.
 float fieldScopeRemaining(int localID) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !emeraldCrcIsEN0(c) || c->word(0x030022c4) != 0x08085e5d ||
+  if (!c || !emeraldCrcIsEN0(c) || c->word(kEmeraldAddrsEN0.gMain_callback2) != kEmeraldAddrsEN0.CB2_Overworld ||
       !gameLocked() || c->word(0x03000e44) != 0x08099d95)
     return 0;
   unsigned pc = c->word(0x03000e48);
@@ -830,7 +831,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
   const GameReadPort *c = gameReadFrame();
   if (!c)
     return RegionIdle;
-  unsigned callback = c->word(0x030022c4);
+  unsigned callback = c->word(EMERALD_EN0_GMAIN_CALLBACK2);
   if (facilityEntry(c, callback))
     return RegionBattlePan;
   switch (callback) {
@@ -846,7 +847,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
     // callbacks at a cave mouth. Accept only those timed passes.
     if (c->byte(0x03005e04) != 1)
       return RegionIdle;
-    switch (c->word(0x03005e00)) {
+    switch (c->word(EMERALD_EN0_GTASKS)) {
     case 0x08137405:
     case 0x08137421:
     case 0x081374c5:
@@ -917,7 +918,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
       break;
     case BattleHillSingle:
     case BattleHillPair:
-      if (!hillTemplates(c, c->word(0x03005d8c)) ||
+      if (!hillTemplates(c, c->word(EMERALD_EN0_GSAVEBLOCK1PTR)) ||
           c->word(0x03000e48) != 0x08271455)
         return RegionIdle;
       break;
@@ -940,13 +941,13 @@ RegionPhase regionReadPhase(WarpPad *landing) {
       return RegionIdle;
     }
     for (unsigned i = 0; i < 16; i++) {
-      unsigned p = 0x03005e00 + 40 * i;
+      unsigned p = EMERALD_EN0_GTASKS + 40 * i;
       if (c->byte(p + 4) == 1 && c->word(p) == startTask)
         return RegionBattlePan;
     }
     return RegionIdle;
   }
-  case 0x08085e5d:
+  case EMERALD_EN0_CB2_OVERWORLD:
     break;
   default:
     return RegionIdle;
@@ -968,7 +969,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
   bool award = false, preparingMessage = false;
   unsigned pad = 0, spin = 0;
   for (unsigned i = 0; i < 16; i++) {
-    unsigned p = 0x03005e00 + 40 * i;
+    unsigned p = EMERALD_EN0_GTASKS + 40 * i;
     if (c->byte(p + 4) != 1)
       continue;
     switch (c->word(p)) {
@@ -1009,7 +1010,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
       // Route 111 keeps a passive background task alive on every step.
       // It can coexist with an ordinary door or a trainer approach.
       unsigned effect = c->word(0x0203cf18);
-      if (regionLayout(c) != 0x1a00 || c->word(0x02037318) != 0x083f8324 ||
+      if (regionLayout(c) != 0x1a00 || c->word(EMERALD_EN0_GMAPHEADER) != 0x083f8324 ||
           effect < 0x02000000 || effect > 0x02040000 - 200 ||
           c->byte(effect) != i)
         return RegionIdle;
@@ -1258,7 +1259,7 @@ int fieldSpringRead(SpringState *out) {
     int mapID = regionMap();
     if (!out || (mapID != 0x104 && mapID != 0x204) || !gameLocked()) return 0;
     const GameReadPort *c = gameReadFrame();
-    unsigned task = 0x03005e00;
+    unsigned task = kEmeraldAddrsEN0.gTasks;
     int kind = 0;
     for (int i = 0; i < 16; i++, task += 40) {
         if (!c->byte(task + 4)) continue;
@@ -1274,7 +1275,7 @@ int fieldSpringRead(SpringState *out) {
     }
     if (!kind) return 0;
     for (unsigned i = 0; i < 16; i++) {
-        unsigned a = 0x02037350 + i * 36;
+        unsigned a = kEmeraldAddrsEN0.gObjectEvents + i * 36;
         if (!(c->byte(a) & 1) || c->byte(a + 8) != 255) continue;
         unsigned slot = c->byte(a + 4);
         if (slot >= 64) return 0;
@@ -1304,15 +1305,15 @@ SpringTrainers fieldSpringTrainers(void) {
     const GameReadPort *c = gameReadFrame();
     // Keep distant templates buried too. A revealed trainer replaces its
     // movement type, so a win does not re-bury either of the paired rivals.
-    unsigned save = c->word(0x03005d8c);
-    unsigned count = c->byte(c->word(0x0203731c));
+    unsigned save = c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr);
+    unsigned count = c->byte(c->word(kEmeraldAddrsEN0.gMapHeader_events));
     for (unsigned i = 0; i < count && i < 8; i++) {
         unsigned p = save + 0xc70 + 24*i;
         unsigned id = c->byte(p);
         if (id < 9 && c->byte(p + 9) == 63) state.buried |= 1u << id;
     }
     for (unsigned i = 0; i < 16; i++) {
-        unsigned a = 0x02037350 + 36*i;
+        unsigned a = kEmeraldAddrsEN0.gObjectEvents + 36*i;
         unsigned id = c->byte(a + 8), slot = c->byte(a + 4);
         if (!(c->byte(a) & 1) || !id || id > 8 || slot >= 64) continue;
         state.buried &= ~(1u << id);
@@ -1356,7 +1357,7 @@ static int summitAction(const GameReadPort *c) {
         int start = pc == 0x082397df ? 347 : 374;
         int period = pc == 0x082397df ? 3 : 5;
         for (unsigned i = 0; i < 16; ++i) {
-            unsigned task = 0x03005e00 + 40*i;
+            unsigned task = kEmeraldAddrsEN0.gTasks + 40*i;
             if (!c->byte(task+4) || c->word(task) != 0x081395bd) continue;
             int left = c->half(task+12), sub = c->half(task+10);
             if (left > 0 && left <= 8 && sub <= period)
@@ -1374,7 +1375,7 @@ static int summitAction(const GameReadPort *c) {
     default: return -1;
     }
     for (unsigned i = 0; i < 16; ++i) {
-        unsigned obj = 0x02037350 + 36*i;
+        unsigned obj = kEmeraldAddrsEN0.gObjectEvents + 36*i;
         if (!(c->byte(obj)&1) || c->byte(obj+8) != (camera ? 127 : 1)) continue;
         int slot = c->byte(obj+4);
         if (slot >= 64) return -1;
@@ -1424,7 +1425,7 @@ int fieldAwakeningFrame(void) {
 
     unsigned blend = 0, expand = 0, shake = 0;
     for (unsigned i = 0; i < 16; ++i) {
-        unsigned t = 0x03005e00 + i * 40;
+        unsigned t = kEmeraldAddrsEN0.gTasks + i * 40;
         if (!c->byte(t + 4)) continue;
         switch (c->word(t)) {
         case 0x080b0319: blend = t + 8; break;
@@ -1457,7 +1458,7 @@ int fieldAwakeningFrame(void) {
         }
         if (!step) return -1;
         for (int i = 0; i < 16; ++i) {
-            unsigned o = 0x02037350 + i * 36;
+            unsigned o = kEmeraldAddrsEN0.gObjectEvents + i * 36;
             if (!(c->byte(o) & 1) || c->byte(o+8) != 1
                 || c->byte(o+5) != (sea ? 197 : 198)) continue;
             unsigned slot = c->byte(o+4);
@@ -1494,7 +1495,7 @@ int fieldAwakeningFrame(void) {
 // Use the current task as a restore point. VBlank keeps time across the
 // short gaps between the cloud, dive and landing scenes.
 static int calderaMovie(const GameReadPort *c, bool arrival) {
-    unsigned screen = 0x03005e00;
+    unsigned screen = kEmeraldAddrsEN0.gTasks;
     if (!c->byte(screen+4)) return -1;
     unsigned fn = c->word(screen);
     int state = c->half(screen+8);
@@ -1546,11 +1547,11 @@ static int calderaMovie(const GameReadPort *c, bool arrival) {
 
 int fieldCalderaRead(CalderaState *out) {
     const GameReadPort *c = gameReadFrame();
-    if (!out || !c || c->word(0x02037318) != 0x08469200 ||
+    if (!out || !c || c->word(kEmeraldAddrsEN0.gMapHeader) != 0x08469200 ||
         regionLayout(c) != 0x0700) return 0;
-    unsigned cb = c->word(0x030022c4);
+    unsigned cb = c->word(kEmeraldAddrsEN0.gMain_callback2);
     unsigned pc = c->word(0x03000e48);
-    bool field = cb == 0x08085e5d;
+    bool field = cb == kEmeraldAddrsEN0.CB2_Overworld;
     *out = (CalderaState){ .clock = c->word(0x030022e0) };
     // The combatants are gone. The script takes one final palette fade
     // to replace the reef layout before unlocking the real camera.
@@ -1570,7 +1571,7 @@ int fieldCalderaRead(CalderaState *out) {
         return 2;
     }
     if (!field) return 0;
-    unsigned save = c->word(0x03005d8c);
+    unsigned save = c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr);
     int x = c->half(save), z = c->half(save+2);
     int delay = c->half(0x020375c8);
     out->arrival = pc >= 0x081e5c21;
@@ -1593,7 +1594,7 @@ int fieldCalderaRead(CalderaState *out) {
         unsigned count = pass == 1 ? 9 : 6;
         if (hold >= count) { out->seed += 144; break; }
         for (int i=0; i<16; i++) {
-            unsigned obj = 0x02037350 + 36*i;
+            unsigned obj = kEmeraldAddrsEN0.gObjectEvents + 36*i;
             if (!(c->byte(obj)&1) || c->byte(obj+8) != 9) continue;
             int slot = c->byte(obj+4);
             if (slot >= 64) break;
@@ -1628,7 +1629,7 @@ int fieldCalderaRead(CalderaState *out) {
 static bool traderContext(const GameReadPort *c) {
   if (regionMap() != 0x050a)
     return false;
-  unsigned save = c->word(0x03005d8c);
+  unsigned save = c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr);
   return !(save & 3) && save >= 0x02000000 && save <= 0x02040000 - 0x2e5a &&
          c->byte(save + 0x2e28) == 2;
 }

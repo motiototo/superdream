@@ -118,7 +118,7 @@ final class Encounter {
       for neighbor in connections { consider(neighbor) }
       guard let port = gameReadFrame()?.pointee, port.advanced, port.crc32 == Profiles.emeraldCRC32EN0,
         regionMap() == map else { return hints }
-      let events = port.word(0x0203731c)
+      let events = port.word(EmeraldAddressTable.en0.gMapHeader_events)
       guard events & 3 == 0, (0x08000000...0x08fffff4).contains(events) else { return hints }
       let count = port.byte(events + 1), warps = port.word(events + 8)
       guard (1...64).contains(count), warps & 1 == 0,

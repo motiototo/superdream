@@ -184,6 +184,7 @@ EasyChat.swift
 EasyChatHUD.swift
 ElectrikeRig.swift
 Emerald.c
+EmeraldAddressTable.swift
 EmeraldAddrs.h
 EmeraldPanels.swift
 EmeraldProfile.swift

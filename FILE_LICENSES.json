@@ -1244,7 +1244,7 @@
     },
     "ios/Packages/Emerald/Sources.txt": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "3f79de2120b254e6431a71c8db9040a1395d6fbaeeff3ab3ebfc6ccf3bdc8b1f",
+      "sha256": "b2bf77c92e5192d9360d2f98d40d77c053ea120ffb8f3a057e48dca25ac2c160",
       "source": "ios/Packages/Emerald/Sources.txt"
     },
     "ios/Packages/Emerald/Sources/AbraRig.swift": {
@@ -2182,9 +2182,14 @@
       "sha256": "aa147fd8327725c8c8af96ef0f1277317c875bf8bec948482d095d30d3ffb628",
       "source": "ios/Packages/Emerald/Sources/Emerald.c"
     },
+    "ios/Packages/Emerald/Sources/EmeraldAddressTable.swift": {
+      "license": "PolyForm-Noncommercial-1.0.0",
+      "sha256": "261d3a0d6fded090135601dc1c5643a010ffe7932987b1a4ce0961309aee50a8",
+      "source": "ios/Packages/Emerald/Sources/EmeraldAddressTable.swift"
+    },
     "ios/Packages/Emerald/Sources/EmeraldAddrs.h": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "b07195ed0d6458ed81991f1d6abc5383b434fc607d0661eeaa20f09dbfcc4fe2",
+      "sha256": "4cc42d59302d966a10465f06399a817daf30128781cc7ed0b523efd56e6110e7",
       "source": "ios/Packages/Emerald/Sources/EmeraldAddrs.h"
     },
     "ios/Packages/Emerald/Sources/EmeraldPanels.swift": {
@@ -2204,7 +2209,7 @@
     },
     "ios/Packages/Emerald/Sources/Encounter.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "ebffafd0ab2dacca7b58c6bd27f60d9bc42f47661b457e06c59a28e51a77f469",
+      "sha256": "f73e65dd0b64b31f7805f31ec74dfdf1b89e8c495f2c6f7bad56589bc79c0f57",
       "source": "ios/Packages/Emerald/Sources/Encounter.swift"
     },
     "ios/Packages/Emerald/Sources/EncounterHUD.swift": {
@@ -2704,7 +2709,7 @@
     },
     "ios/Packages/Emerald/Sources/HumanCatalog.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "b923ce7d65b3688b9aa3010e45dd94c23a983ca37999cd08ac7ee91b698fe7db",
+      "sha256": "96480e6a47ffabdb6b069e976ef876c6228afe76e69e0c0a0a0af3e2e995b5b6",
       "source": "ios/Packages/Emerald/Sources/HumanCatalog.swift"
     },
     "ios/Packages/Emerald/Sources/HuntailRig.swift": {
@@ -4329,7 +4334,7 @@
     },
     "ios/Packages/Emerald/Sources/Region.c": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "2e5e9ff2a9fd5884eb20c95db6694d2bb4e76d943ba310c337830d0e2a668e13",
+      "sha256": "68a2459303c74596b48afdc671c0e69e10db41b2b891ba9ec7ac317be82a71dc",
       "source": "ios/Packages/Emerald/Sources/Region.c"
     },
     "ios/Packages/Emerald/Sources/Region.swift": {
