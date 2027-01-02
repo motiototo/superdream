@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "FlyMap.h"
 #include "PartyRoster.h"
 #include "BagIcon.h"
@@ -41,7 +42,7 @@ bool flyChart(FlightPin pins[17],uint8_t sections[420]) {
 
 bool regionChart(FlightPin pins[17], uint8_t sections[420]) {
   const GameReadPort *c = gameReadFrame();
-  if (!pins || !sections || !c || !c->advanced || c->crc32 != 0x1f1c08fb)
+  if (!pins || !sections || !c || !c->advanced || !emeraldCrcIsEN0(c))
     return false;
   for (unsigned i = 0; i < 420; i++)
     sections[i] = byte(c, grid + i);
@@ -99,7 +100,7 @@ static bool readMap(const GameReadPort *c,FlightState *state) {
 static void readCarrier(const GameReadPort *c, FlightState *state) {
   unsigned slot = byte(c, 0x0203cec4 + 13), count = byte(c, 0x020244e9);
   unsigned save = word(c, 0x03005d90);
-  if (!c->advanced || c->crc32 != 0x1f1c08fb || count > 6 || slot >= count ||
+  if (!c->advanced || !emeraldCrcIsEN0(c) || count > 6 || slot >= count ||
       save < 0x02000000 || save > 0x0203fff4 || byte(c, save + 8) > 1)
     return;
   unsigned mon = 0x020244ec + 100 * slot, id;

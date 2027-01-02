@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 
 enum { exchange = 0x0826edb5, tasks = 0x03005e00, window = 0x02020010 };
@@ -75,7 +76,7 @@ static bool list(const GameReadPort *g, unsigned owner, GlassState *s,
 
 bool glassRead(GlassState *s, GlassRow rows[8]) {
   const GameReadPort *g = gameReadFrame();
-  if (!s || !rows || !g || !g->advanced || g->crc32 != 0x1f1c08fb ||
+  if (!s || !rows || !g || !g->advanced || !emeraldCrcIsEN0(g) ||
       g->half(0x020375f2) != 1 || !gameLocked() || regionMap() != 30)
     return false;
   unsigned save = g->word(0x03005d8c), pc = g->word(0x03000e48);

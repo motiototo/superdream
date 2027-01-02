@@ -1,5 +1,6 @@
 #pragma once
 #include "Decorations.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 
 // BPEE, Littleroot 2F. The opposite house uses the same layout on a
@@ -11,7 +12,7 @@ enum {
 };
 
 static bool personalBedroom(const GameReadPort *c, unsigned map) {
-  if ((map != 0x0101 && map != 0x0301) || c->crc32 != 0x1f1c08fb)
+  if ((map != 0x0101 && map != 0x0301) || !emeraldCrcIsEN0(c))
     return false;
   unsigned trainer = c->word(0x03005d90);
   return !(trainer & 3) && trainer >= 0x02000000 && trainer <= 0x02040000 - 9 &&

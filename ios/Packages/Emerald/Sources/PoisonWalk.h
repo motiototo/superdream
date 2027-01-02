@@ -1,5 +1,6 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 
 typedef struct {
   float pulse;
@@ -12,7 +13,7 @@ typedef struct {
 static inline PoisonWalkFrame poisonWalkRead(void) {
   PoisonWalkFrame frame = {0};
   const GameReadPort *g = gameReadFrame();
-  if (!g || !g->advanced || g->crc32 != 0x1f1c08fb ||
+  if (!g || !g->advanced || !emeraldCrcIsEN0(g) ||
       g->word(0x030022c4) != 0x08085e5d)
     return frame;
 

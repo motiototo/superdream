@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "RoadDeck.h"
 #include <string.h>
 
@@ -14,8 +15,7 @@ static uint16_t cell(const GameReadPort *c, int x, int z) {
 
 bool roadDeckRead(RoadDeckLevel *out) {
     const GameReadPort *c = gameReadFrame();
-    if (!out || !c || c->word(0x080000ac) != 0x45455042 ||
-        c->byte(0x080000bc) || c->word(0x030022c4) != 0x08085e5d)
+    if (!out || !c || !emeraldHeaderIsBPEE0(c) || c->word(0x030022c4) != 0x08085e5d)
         return false;
     unsigned save = c->word(0x03005d8c);
     if ((save & 3) || save < 0x02000000 || save > 0x02040000-0x1270 ||

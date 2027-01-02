@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include <stdlib.h>
 
@@ -143,7 +144,7 @@ static bool offer(const GameReadPort *c, unsigned pc, unsigned depth,
 
 bool contestGalleryRead(ContestGalleryState *out) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !out || !c->advanced || c->crc32 != 0x1f1c08fb)
+  if (!c || !out || !c->advanced || !emeraldCrcIsEN0(c))
     return false;
   unsigned cb = c->word(0x030022c4);
   if (cb != field && cb != 0x0812fded && cb != 0x0812fe0d && cb != resume &&

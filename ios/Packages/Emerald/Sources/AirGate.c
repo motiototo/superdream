@@ -1,4 +1,6 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
+#include "EmeraldAddrs.h"
 #include "AirGate.h"
 #include <string.h>
 
@@ -39,15 +41,17 @@ static void readMotion(const GameReadPort *c, AirGateRotor *rotors) {
 
 bool airGateRead(AirGateRotor out[AirGateCount]) {
     const GameReadPort *c = gameReadFrame();
-    if (!out || !c || c->word(0x080000ac) != 0x45455042 ||
-        c->byte(0x080000bc) != 0 || c->word(0x030022c4) != 0x08085e5d)
+    // The guard stays header-only (no CRC), as before. emeraldAddrs(c) would
+    // also demand the CRC, so read the EN0 table directly instead.
+    const EmeraldAddrs *A = &kEmeraldAddrsEN0;
+    if (!out || !c || !emeraldHeaderIsBPEE0(c) || c->word(A->gMain_callback2) != A->CB2_Overworld)
         return false;
-    unsigned save = c->word(0x03005d8c);
+    unsigned save = c->word(A->gSaveBlock1Ptr);
     // TEMP is shared by unrelated maps. The saved location can lead the
     // installed layout during a warp. Require both before touching TEMP.
     if ((save & 3) || save < 0x02000000 || save > 0x02040000 - (0x139c + AirGateCount) ||
         c->half(save + 4) != AirGateMap || c->half(save + 0x32) != 100 ||
-        c->word(0x02037318) != gymLayout || c->word(0x0203731c) != gymEvents)
+        c->word(A->gMapHeader) != gymLayout || c->word(A->gMapHeader_events) != gymEvents)
         return false;
     AirGateRotor sample[AirGateCount] = {0};
     for (unsigned i = 0; i < AirGateCount; ++i) {

@@ -1,6 +1,7 @@
 // BPEE script-independent field Start menu. The action array is constructed
 // by the core from the player's actual progress, including optional entries.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "Game.h"
 #include "PartyName.h"
 #include "StartReturn.h"
@@ -37,7 +38,7 @@ bool startMenuRead(StartMenuState *out, uint8_t actions[8], char trainer[32]) {
     const GameReadPort *c = gameReadFrame();
     unsigned task = startTask(c);
     if (!out || !actions || !trainer || !c || !c->advanced ||
-        c->crc32 != 0x1f1c08fb || (task != 0x0809fa35 && task != 0x080af661))
+        !emeraldCrcIsEN0(c) || (task != 0x0809fa35 && task != 0x080af661))
       return false;
     unsigned count = byte(c, 0x0203760f), cursor = byte(c, 0x0203760e);
     if (count < 5 || count > 8 || cursor >= count ||
@@ -98,7 +99,7 @@ bool startMenuVisible(void) {
     if (startTask(c) == 0x0809f9b5)
       return true;
     // Retire hands off to the gate script one frame before its printer.
-    if (c && c->crc32 == 0x1f1c08fb && word(c, 0x030022c4) == 0x08085e5d &&
+    if (c && emeraldCrcIsEN0(c) && word(c, 0x030022c4) == 0x08085e5d &&
         byte(c, 0x03000f2c) && word(c, 0x03005df4) == 0x0809fd75 &&
         word(c, 0x03000e48) == 0x082a4b6f)
       return true;

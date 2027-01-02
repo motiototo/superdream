@@ -1,6 +1,7 @@
 // English Emerald v0. Presentation only. Never write the map, the badge,
 // the party, input or an effect timer, including during a mid-step restore.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "Game.h"
 #include "Waterfall.h"
 
@@ -51,7 +52,7 @@ static WaterfallSpan span(const Grid *g, int x, int z) {
 }
 
 static bool spans(const GameReadPort *c, WaterfallState *s) {
-    if (c->word(0x080000ac) != 0x45455042 || c->byte(0x080000bc) != 0)
+    if (!emeraldHeaderIsBPEE0(c))
         return false;
     int id = regionMap(); // checks field callback and live layout against SaveBlock1
     int x, z, otherX = 0, otherZ = 0;

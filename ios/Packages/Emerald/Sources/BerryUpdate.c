@@ -1,4 +1,5 @@
 #include "BerryUpdate.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include "MailText.h"
 
@@ -31,7 +32,7 @@ static bool body(const GameReadPort *g, unsigned page, BerryUpdateState *s) {
 
 bool berryUpdateRead(BerryUpdateState *out) {
   const GameReadPort *g = gameReadFrame();
-  if (!out || !g || !g->advanced || g->crc32 != 0x1f1c08fb ||
+  if (!out || !g || !g->advanced || !emeraldCrcIsEN0(g) ||
       g->word(0x030022c4) != 0x081bf3dd)
     return false;
   // 081bf384 allocates 0x50 bytes. Check all four window templates

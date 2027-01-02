@@ -184,8 +184,10 @@ EasyChat.swift
 EasyChatHUD.swift
 ElectrikeRig.swift
 Emerald.c
+EmeraldAddrs.h
 EmeraldPanels.swift
 EmeraldProfile.swift
+EmeraldVersion.h
 Encounter.swift
 EncounterHUD.swift
 Evolution.c

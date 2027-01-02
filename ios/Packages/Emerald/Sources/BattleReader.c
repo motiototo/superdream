@@ -1,4 +1,5 @@
 #include "BattleReader.h"
+#include "EmeraldVersion.h"
 #include "RecordedBattle.h"
 #include "GameRead.h"
 #include "SlateportTent.h"
@@ -105,7 +106,7 @@ bool battleReadMove(int id, BattleMove *out) {
     return false;
   *out = (BattleMove){0};
   Core *c = gameReadFrame();
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb || id < 1 || id > 354 ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) || id < 1 || id > 354 ||
       word(c, callback2) != 0x08038421)
     return false;
   BattleMove move = {0};
@@ -243,7 +244,7 @@ bool slateportMemberSpecies(const GameReadPort *c, unsigned mon, unsigned *id) {
 }
 
 static bool partySlot(Core *c, unsigned base, unsigned slot, BattleMon *out) {
-  if (!out || !c || c->crc32 != 0x1f1c08fb || slot >= BattleSlots)
+  if (!out || !c || !emeraldCrcIsEN0(c) || slot >= BattleSlots)
     return false;
   unsigned p = base + 100 * slot;
   *out = (BattleMon){0};
@@ -253,7 +254,7 @@ static bool partySlot(Core *c, unsigned base, unsigned slot, BattleMon *out) {
 // The route and the moving encounter are still colocated until the
 // battle returns to the field. Its species is chosen by the live save.
 unsigned roamingOpponent(const GameReadPort *c) {
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb)
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c))
     return 0;
   unsigned save = c->word(0x03005d8c);
   if (save < 0x02000000 || save > 0x02040000 - 0x31f0 || (save & 3))
@@ -284,7 +285,7 @@ bool battleReadPartySlot(unsigned slot, BattleMon *out) {
 // A hint for warming assets, never an input to presentation or battleRead.
 bool battleLeadHint(unsigned side, BattleMon *out) {
   Core *c = gameReadFrame();
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb || side >= 2 ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) || side >= 2 ||
       word(c, callback2) != 0x08038421 || byte(c, battlerCount) != 2)
     return false;
   unsigned slot = half(c, partyIndexes + 2 * side);
@@ -292,7 +293,7 @@ bool battleLeadHint(unsigned side, BattleMon *out) {
 }
 
 unsigned battleCaughtSpecies(Core *c) {
-  if (!c || c->crc32 != 0x1f1c08fb || byte(c, battlerCount) != 2)
+  if (!c || !emeraldCrcIsEN0(c) || byte(c, battlerCount) != 2)
     return 0;
   unsigned foe = battleMons + 88;
   if (!(word(c, foe + 80) & (1u << 21)))
@@ -1129,7 +1130,7 @@ static bool controller(Core *c, BattleFrame *f, int id) {
 // has traded places in the controller packet. Never use a partial roster.
 uint32_t battleReorderWrite(const BattleReorder *old) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !old || !old->active || c->crc32 != 0x1f1c08fb ||
+  if (!c || !old || !old->active || !emeraldCrcIsEN0(c) ||
       word(c, callback2) != 0x08038421 || word(c, battleMain) != 0x0803be75 ||
       word(c, battleType) != old->flags || c->frame - old->frame > 2)
     return 0;
@@ -1559,7 +1560,7 @@ static bool snapshot(Core *c, BattleFrame *f) {
 
 bool rescueResultActive(void) {
     GameReadPort p;
-    return gameReadPort(&p) && p.advanced && p.crc32 == 0x1f1c08fb &&
+    return gameReadPort(&p) && p.advanced && emeraldCrcIsEN0(&p) &&
            word(&p, callback2) == 0x08038421 && word(&p, battleType) == 20;
 }
 
@@ -1569,7 +1570,7 @@ bool battleRead(BattleFrame *out) {
     GameReadPort port;
     Core *c = &port;
     if (!gameReadPort(&port) || !c->advanced || word(c, callback2) != 0x08038421) return false;
-    if (c->crc32 != 0x1f1c08fb || word(c, 0x080000ac) != 0x45455042 || byte(c, 0x080000bc)) return false;
+    if (!emeraldIsEN0(c)) return false;
     if (!snapshot(c, out)) {
         *out = (BattleFrame){0};
         return false;

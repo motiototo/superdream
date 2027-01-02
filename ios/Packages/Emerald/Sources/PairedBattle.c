@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "PairedBattle.h"
 #include "RecordedBattle.h"
 
@@ -195,7 +196,7 @@ unsigned pairedBattleTransfer(const PairedBattleFrame *previous) {
   if (!previous->proposed && f->mainFunction != 0x0803df71)
     return 0;
   const GameReadPort *c = gameReadFrame();
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) ||
       c->word(battleType) != f->flags || c->word(0x02024068) ||
       c->word(0x03005d04) != f->mainFunction)
     return 0;
@@ -265,8 +266,7 @@ bool pairedReplacementRead(PairedReplacement *out) {
         c->word(task) != 0x081b3731 || (byte(c, 0x02037fdb) & 128))
       return false;
     uint32_t crc = c->crc32;
-    if (crc != 0x1f1c08fb || c->word(0x080000ac) != 0x45455042 ||
-        byte(c, 0x080000bc)) return false;
+    if (!emeraldCrc32IsEN0(crc) || !emeraldHeaderIsBPEE0(c)) return false;
     unsigned flags = c->word(battleType);
     if (challengeDouble(flags)) {
       unsigned save = c->word(0x03005d8c);

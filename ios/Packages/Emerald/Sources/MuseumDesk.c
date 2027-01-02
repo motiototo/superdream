@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "MuseumDesk.h"
 #include "BagText.h"
 
@@ -29,7 +30,7 @@ static bool field(const GameReadPort *c) {
         !byte(c, 0x03000f2c) || (half(c, 0x04000000) & 0x187) != 0x100 ||
         half(c, 0x04000008) != 0x1f08 || word(c, bg) != 0xe215e214) return false;
     uint32_t crc = c->crc32;
-    return crc == 0x1f1c08fb;
+    return emeraldCrc32IsEN0(crc);
 }
 
 static bool window(const GameReadPort *c, unsigned id, unsigned shape, unsigned tiles) {

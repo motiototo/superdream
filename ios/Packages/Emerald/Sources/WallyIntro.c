@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "WallyIntro.h"
 
 // English Emerald revision 0, GBA bus addresses.
@@ -29,7 +30,7 @@ bool wallyIntroPan(void) {
     if (save < 0x02000000 || save > 0x0203fffa || half(c, save+4) != 0x1100 ||
         word(c, 0x02037318) != 0x083ec454 || !task(c, 0x080b05f1)) return false;
     uint32_t crc = c->crc32;
-    return crc == 0x1f1c08fb;
+    return emeraldCrc32IsEN0(crc);
 }
 
 // The cry routines replace sprite data[2] (normally species) with their

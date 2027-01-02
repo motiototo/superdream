@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 
 static unsigned task(const GameReadPort *g, unsigned callback) {
@@ -13,7 +14,7 @@ static unsigned task(const GameReadPort *g, unsigned callback) {
 // floor order, as do the first five actions in list 57.
 bool storeLiftRead(StoreLiftState *s, StoreLiftRow rows[6]) {
   const GameReadPort *g = gameReadFrame();
-  if (!s || !rows || !g || !g->advanced || g->crc32 != 0x1f1c08fb ||
+  if (!s || !rows || !g || !g->advanced || !emeraldCrcIsEN0(g) ||
       g->word(0x030022c4) != 0x08085e5d || !gameLocked() ||
       regionMap() != 0x160d || (g->half(0x04000000) & 0x187) != 0x100 ||
       g->half(0x04000008) != 0x1f08 || (g->byte(0x02037fdb) & 128))

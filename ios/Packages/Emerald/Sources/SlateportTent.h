@@ -1,5 +1,6 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 
 // BPEE. The corridor calls the same selection screens as the Factory.
 // The two specials wait at different script PCs, including during Summary.
@@ -13,7 +14,7 @@ enum {
 };
 
 static inline bool slateportPool(const GameReadPort *c) {
-  return c->crc32 == 0x1f1c08fb &&
+  return emeraldCrcIsEN0(c) &&
          c->word(0x0203bc88) == SlateportTentTrainers &&
          c->word(0x0203bc8c) == SlateportTentSets;
 }
@@ -38,7 +39,7 @@ bool slateportMemberSpecies(const GameReadPort *c, unsigned mon, unsigned *id);
 // walks for the player while the invisible avatar stays at the camera tile.
 // Return only that anchor, never add the hidden sprite to the field cast.
 static inline unsigned slateportCamera(const GameReadPort *c, int map) {
-  if (!c || c->crc32 != 0x1f1c08fb || c->word(0x030022c4) != 0x08085e5d)
+  if (!c || !emeraldCrcIsEN0(c) || c->word(0x030022c4) != 0x08085e5d)
     return 0;
   unsigned pc = c->word(0x03000e48);
   unsigned index = c->byte(0x02037594);

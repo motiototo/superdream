@@ -1,5 +1,6 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 
 // English Emerald. The loaded event table and save location must agree.
 // The legendary battle bit alone also covers unrelated stationary encounters.
@@ -13,7 +14,7 @@ enum {
 };
 
 static inline int islandSite(const GameReadPort *c) {
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb)
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c))
     return 0;
   unsigned save = c->word(0x03005d8c);
   if (save < 0x02000000 || save > 0x0203fffa || (save & 3))

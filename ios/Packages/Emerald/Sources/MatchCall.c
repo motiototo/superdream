@@ -1,5 +1,6 @@
 // English BPEE, revision 0. Read only on the emulation thread.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "MatchCall.h"
 #include "Game.h"
 #include "MatchCallContacts.h"
@@ -502,7 +503,7 @@ bool matchCallRead(MatchCallState *s, MatchCallRow rows[MatchCallCapacity]) {
     if (cb != 0x08085e5d && cb != 0x081c72bd && cb != 0x081c7401 &&
         cb != 0x080861cd && cb != 0x080860f5) return false;
     unsigned save = word(c,0x03005d8c);
-    if (!ram(save,0x15c4) || word(c,0x080000ac) != 0x45455042 || byte(c,0x080000bc)) return false;
+    if (!ram(save,0x15c4) || !emeraldHeaderIsBPEE0(c)) return false;
     *s = (MatchCallState){0};
     memset(rows,0,sizeof(*rows)*MatchCallCapacity);
     if (cb == 0x08085e5d && word(c,scriptPC) != 0x081e0825) return field(c,save,s,rows);

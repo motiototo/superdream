@@ -2,11 +2,12 @@
 // choice task. Keep the field reader's normal text, scroll and input path.
 #pragma once
 #include "BagText.h"
+#include "EmeraldVersion.h"
 
 enum { apprenticePrint = 0x081a0a35, apprenticePick = 0x081a070d };
 
 static bool apprenticeLobby(void) {
-  return gameReadFrame()->crc32 == 0x1f1c08fb &&
+  return emeraldCrcIsEN0(gameReadFrame()) &&
          half(saveBlock() + 4) == 0x051a && word(map + 4) == 0x0853b764 &&
          half(0x020375f2) == 6;
 }

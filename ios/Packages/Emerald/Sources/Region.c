@@ -1,6 +1,7 @@
 // Field readback for the exact BPEE profile. The saved map number can
 // change before the new grid arrives. Reject that intermediate state.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "Game.h"
 #include "Props.h"
 #include "PyramidGrid.h"
@@ -527,7 +528,7 @@ static bool facilityEntry(const GameReadPort *c, unsigned callback) {
   if (!pike && !tent && !arena && !tower && !challenge && !pyramid)
     return false;
   int map = regionLayout(c);
-  if (c->crc32 != 0x1f1c08fb ||
+  if (!emeraldCrcIsEN0(c) ||
       (tent && !slateportBattle(c, flags, map, id, count)) ||
       (arena && !battleArenaRoster(flags, map, id, count)) ||
       (challenge && !challengeRoster(c, flags, map, id, count)) ||
@@ -673,7 +674,7 @@ static bool frontierStage(const GameReadPort *c, int map) {
 
 bool facilityCamera(int map, FieldActor *out) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !out || c->crc32 != 0x1f1c08fb ||
+  if (!c || !out || !emeraldCrcIsEN0(c) ||
       c->word(0x030022c4) != 0x08085e5d || regionLayout(c) != map)
     return false;
   unsigned object = slateportCamera(c, map);
@@ -712,7 +713,7 @@ bool facilityCamera(int map, FieldActor *out) {
 // sampling NPCs and the palette, including after a mid-script restore.
 int fieldDoorExit(RegionPhase phase, FieldActor *anchor) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !anchor || c->crc32 != 0x1f1c08fb)
+  if (!c || !anchor || !emeraldCrcIsEN0(c))
     return -1;
   unsigned pc = c->word(0x03000e48);
   bool entering = phase == RegionEnter;
@@ -787,7 +788,7 @@ int fieldDoorExit(RegionPhase phase, FieldActor *anchor) {
 // actual delay operand and counter, including after a mid-script restore.
 float fieldScopeRemaining(int localID) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || c->crc32 != 0x1f1c08fb || c->word(0x030022c4) != 0x08085e5d ||
+  if (!c || !emeraldCrcIsEN0(c) || c->word(0x030022c4) != 0x08085e5d ||
       !gameLocked() || c->word(0x03000e44) != 0x08099d95)
     return 0;
   unsigned pc = c->word(0x03000e48);
@@ -922,7 +923,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
       break;
     case BattlePalaceSingle:
     case BattlePalaceDouble:
-      if (c->crc32 != 0x1f1c08fb || c->word(0x03000e48) != 0x0824fe20 ||
+      if (!emeraldCrcIsEN0(c) || c->word(0x03000e48) != 0x0824fe20 ||
           !palaceRoster(c->word(0x02022fec) | 4u, regionLayout(c),
                         c->half(0x02038bca), c->byte(0x020244e9),
                         c->word(FacilityTrainerPool)))
@@ -930,7 +931,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
       startTask = 0x08163a8d;
       break;
     case BattleStevenTeam:
-      if (c->crc32 != 0x1f1c08fb || c->word(0x03000e48) != 0x08224050 ||
+      if (!emeraldCrcIsEN0(c) || c->word(0x03000e48) != 0x08224050 ||
           regionLayout(c) != 0x0a0e || c->half(0x02038bce) != 3075)
         return RegionIdle;
       startTask = 0x08163a8d;
@@ -1111,7 +1112,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
       // A lockall may spend one tick waiting for moving objects to stop
       // before Surf or another field prompt. The printer does not exist
       // yet. Check both the running task and the script it suspended.
-      if (c->crc32 != 0x1f1c08fb || c->byte(p + 7) != 80 ||
+      if (!emeraldCrcIsEN0(c) || c->byte(p + 7) != 80 ||
           c->byte(0x03000e41) != 2 || c->word(0x03000e44) != 0x080983c5 ||
           script <= 0x08000000 || script >= 0x09000000 ||
           c->byte(script - 1) != 0x69)
@@ -1202,7 +1203,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
   // the location ribbon too. Require its entire retired tile grid and
   // keep the separate underwater test for Dive.
   if ((phase == RegionIdle || phase == RegionScript) && script >= 0x08000000 &&
-      script < 0x09000000 && script != 0x08290b5b && c->crc32 == 0x1f1c08fb &&
+      script < 0x09000000 && script != 0x08290b5b && emeraldCrcIsEN0(c) &&
       c->word(bg) == 0xe21ee21d && retiringCaption(c, bg)) {
     caption = true;
     phase = RegionScript;
@@ -1213,7 +1214,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
                  c->word(bg) == 0xe21ee21d &&
                  c->word(bg + 4 * 64 + 20) == 0xe23ae239;
   if (mapName && (surface || (phase == RegionFade && !script)) &&
-      c->crc32 == 0x1f1c08fb) {
+      emeraldCrcIsEN0(c)) {
     SurfState ride;
     if (fieldSurfRead(&ride) == 5) {
       caption = true;
@@ -1226,7 +1227,7 @@ RegionPhase regionReadPhase(WarpPad *landing) {
   // Preserve any visible original window, including multi-choice and
   // save prompts. A recognized text box has its own native overlay.
   caption = mapName && (caption || phase == RegionDoor);
-  if (!caption && phase == RegionFade && !script && c->crc32 == 0x1f1c08fb) {
+  if (!caption && phase == RegionFade && !script && emeraldCrcIsEN0(c)) {
     int from = regionLayout(c), to = regionDestination();
     if (((from & 255) == 24 && (to & 255) == 24) ||
         (from == 0x2800 && to == ShoalEntrance) ||
@@ -1636,7 +1637,7 @@ static bool traderContext(const GameReadPort *c) {
 // releases input but before the script resumes. This grants no controls.
 bool trendTalkField(void) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb || !gameLocked() ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) || !gameLocked() ||
       (c->half(0x04000000) & 0x180) != 0x100 || c->half(0x04000008) != 0x1f08)
     return false;
   unsigned caller = c->word(0x03000e4c);

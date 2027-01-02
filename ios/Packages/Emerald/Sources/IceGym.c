@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "Game.h"
 #include "IceGym.h"
 #include "MirageTower.h"
@@ -151,7 +152,7 @@ bool iceGymRead(IceGymState *out, IceGymCell cells[IceCellLimit]) {
         id != IcePillarBelow && id != MirageFirst && !mirageFloor(id))
       return false;
     unsigned save = word(c,0x03005d8c), layout = word(c,0x02037318);
-    if (word(c,0x080000ac) != 0x45455042 || byte(c,0x080000bc) ||
+    if (!emeraldHeaderIsBPEE0(c) ||
         (save & 3) || save < 0x02000000 || save > 0x02040000-52) return false;
     unsigned x = half(c,save), z = half(c,save+2);
     bool tower = id == MirageFirst || mirageFloor(id);

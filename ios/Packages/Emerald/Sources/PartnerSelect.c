@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "PartnerSelect.h"
 #include "BagIcon.h"
 #include "BagText.h"
@@ -45,7 +46,7 @@ enum Picker {
 static enum Picker request(const GameReadPort *c) {
   if (word(c, menu + 8) != 0x081b879d || byte(c, menu + 12) != 4 ||
       byte(c, menu + 15) || !byte(c, 0x03000f2c) ||
-      word(c, 0x080000ac) != 0x45455042 || byte(c, 0x080000bc))
+      !emeraldHeaderIsBPEE0(c))
     return unsupported;
   unsigned save = word(c, 0x03005d8c);
   if (!ram(save, 6))
@@ -57,27 +58,27 @@ static enum Picker request(const GameReadPort *c) {
   // Tower counters share both callbacks. Match the desk's paused script,
   // saved mode and facility, and live limits. Mode 2 is the local NPC partner.
   enum { mode = 0x139c + 2 * 0xce, facility = 0x139c + 2 * 0xcf };
-  if (c->crc32 == 0x1f1c08fb && ram(save, facility + 2) &&
+  if (emeraldCrcIsEN0(c) && ram(save, facility + 2) &&
       palaceDesk(map, pc, back, half(c, save + mode), half(c, save + facility),
                  half(c, levelMode), half(c, maxEntries)))
     return palace;
-  if (c->crc32 == 0x1f1c08fb && ram(save, facility + 2) &&
+  if (emeraldCrcIsEN0(c) && ram(save, facility + 2) &&
       verdanturfDesk(map, pc, back, half(c, save + mode),
                      half(c, save + facility), half(c, levelMode),
                      half(c, maxEntries)))
     return verdanturf;
-  if (c->crc32 == 0x1f1c08fb && ram(save, facility + 2) &&
+  if (emeraldCrcIsEN0(c) && ram(save, facility + 2) &&
       pikeDesk(map, pc, back, half(c, save + facility), half(c, levelMode),
                half(c, maxEntries)))
     return pike;
-  if (c->crc32 == 0x1f1c08fb && ram(save, facility + 2) &&
+  if (emeraldCrcIsEN0(c) && ram(save, facility + 2) &&
       fallarborDesk(map, pc, back, half(c, save + mode),
                     half(c, save + facility), half(c, levelMode),
                     half(c, maxEntries)))
     return fallarbor;
   if (back != 0x080f94b9 || !ram(save, facility + 2) || half(c, levelMode) > 1)
     return unsupported;
-  if (c->crc32 == 0x1f1c08fb) {
+  if (emeraldCrcIsEN0(c)) {
     unsigned desk = half(c, save + facility), style = half(c, save + mode);
     unsigned limit = half(c, maxEntries);
     if (map == 0x051a && pc == 0x0823ecc6 && !desk && style == 2 && limit == 2)
@@ -309,7 +310,7 @@ static bool deskTitle(const GameReadPort *c, enum Picker kind,
 // separately.
 bool partnerRegistrationRead(PartnerSelectState *s, PartnerMember members[6]) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !s || !members || c->crc32 != 0x1f1c08fb)
+  if (!c || !s || !members || !emeraldCrcIsEN0(c))
     return false;
   unsigned cb = word(c, 0x030022c4);
   bool opening = cb == 0x081b01e1;
@@ -477,7 +478,7 @@ static bool preview(const GameReadPort *c, unsigned cb, PartnerLineup *out) {
 
 bool partnerLineupRead(PartnerLineup *out, PartnerMember members[6]) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !out || !members || c->crc32 != 0x1f1c08fb)
+  if (!c || !out || !members || !emeraldCrcIsEN0(c))
     return false;
   unsigned pc = word(c, 0x03000e48), cb = word(c, 0x030022c4);
   if (pc != 0x0822401f && pc != 0x08224050)

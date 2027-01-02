@@ -207,7 +207,7 @@ enum HumanCatalog {
 
 extension HumanCatalog {
   private static func events(_ port: GameReadPort) -> (save: UInt32, header: UInt32, count: UInt32)? {
-    guard port.advanced, port.crc32 == 0x1f1c_08fb else { return nil }
+    guard port.advanced, port.crc32 == Profiles.emeraldCRC32EN0 else { return nil }
     let save = port.word(0x0300_5d8c)
     let header = port.word(0x0203_731c)
     guard save & 3 == 0, (0x0200_0000...0x0203_e000).contains(save),

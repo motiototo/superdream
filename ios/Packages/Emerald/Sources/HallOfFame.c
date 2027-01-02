@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "HallOfFame.h"
 #include "BagText.h"
 #include "PartyName.h"
@@ -21,7 +22,7 @@ enum {
 // directly, and relinquish the stage when the field callback returns.
 bool hallEntrance(HallGateSignal *out) {
   const GameReadPort *c = gameReadFrame();
-  if (!out || !c || c->crc32 != 0x1f1c08fb)
+  if (!out || !c || !emeraldCrcIsEN0(c))
     return false;
   unsigned cb = word(c, callback), pc = word(c, script);
   HallGateSignal s = {0};
@@ -74,7 +75,7 @@ bool hallRead(HallSignal *out) {
         return false;
     unsigned trainer = word(c,save2);
     if (!ram(trainer,24) || byte(c,trainer+8)>1 || byte(c,trainer+16)>=60 ||
-        word(c,0x080000ac) != 0x45455042 || byte(c,0x080000bc)) return false;
+        !emeraldHeaderIsBPEE0(c)) return false;
     unsigned pc = word(c,script), n = byte(c,count);
     if (!n || n>6) return false;
     HallSignal s = {.frame = c->frame, .count = n, .hours = half(c,trainer+14),
@@ -190,8 +191,7 @@ enum { credits = 0x081754dd, roll = 0x0203bce8, pageTable = 0x085e6af4 };
 
 static const GameReadPort *creditPort(void) {
     const GameReadPort *c = gameReadFrame();
-    return c && word(c,callback) == credits && word(c,0x080000ac) == 0x45455042 &&
-           !byte(c,0x080000bc) ? c : NULL;
+    return c && word(c,callback) == credits && emeraldHeaderIsBPEE0(c) ? c : NULL;
 }
 
 bool creditsPage(int page, CreditLine lines[CreditLines]) {
@@ -236,7 +236,7 @@ bool creditsRoll(int32_t species[CreditSlides]) {
 // The first road is already known when the ceremony releases its task.
 // Wait for the real sprite list and portrait table before adding the cast.
 static bool firstRoad(const GameReadPort *c, CreditSignal *out) {
-  if (c->crc32 != 0x1f1c08fb || word(c, script) != 0x082298f3 || word(c, roll))
+  if (!emeraldCrcIsEN0(c) || word(c, script) != 0x082298f3 || word(c, roll))
     return false;
   unsigned player = word(c, save2), stage = byte(c, 0x030026f8);
   if (!ram(player, 12) || byte(c, player + 8) > 1 || stage > 2)
@@ -359,7 +359,7 @@ bool hallEnding(HallEnding *out) {
   case 0x08175b1d: {
     // The road fades out, then BG0 is reset. The party already defines
     // the vista. Do not decode letter tiles until BG0 belongs to the finale.
-    if (c->crc32 != 0x1f1c08fb || word(c, roll) || half(c, tasks + 16) != 1 ||
+    if (!emeraldCrcIsEN0(c) || word(c, roll) || half(c, tasks + 16) != 1 ||
         half(c, tasks + 22) != 4 || half(c, tasks + 34) != 1 ||
         half(c, tasks + 8))
       return false;

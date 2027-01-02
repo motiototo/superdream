@@ -9,7 +9,7 @@
     // camera object without drawing an extra person.
     static func camera(_ cast: ArraySlice<FieldActor>) -> FieldActor? {
       let map = regionMap()
-      guard contains(map), let g = gameReadFrame()?.pointee, g.crc32 == 0x1f1c_08fb,
+      guard contains(map), let g = gameReadFrame()?.pointee, g.crc32 == Profiles.emeraldCRC32EN0,
         !cast.contains(where: { $0.id == 255 })
       else { return nil }
       let slot = g.byte(0x0203_7594)

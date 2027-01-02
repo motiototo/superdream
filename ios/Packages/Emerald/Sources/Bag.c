@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "LilycoveLady.h"
 #include "Bag.h"
 #include "BattleReader.h"
@@ -115,7 +116,7 @@ static bool openingItems(const GameReadPort *c, unsigned cb) {
   if (cb != 0x08038421 && cb != reloadBag && cb != runBag)
     return false;
   unsigned pocket = byte(c, bag + 9);
-  if (pocket >= 5 || c->crc32 != 0x1f1c08fb)
+  if (pocket >= 5 || !emeraldCrcIsEN0(c))
     return false;
   if (cb == 0x08038421)
     return itemController(c, 0x080598a5) ||
@@ -217,7 +218,7 @@ bool bagMoveTarget(void) {
 static bool bikeUse(const GameReadPort *c, unsigned cb) {
   if (cb != 0x080860c9 && cb != 0x080860f5 && cb != 0x08085e5d)
     return false;
-  if (c->crc32 != 0x1f1c08fb || !byte(c, 0x03000f2c) ||
+  if (!emeraldCrcIsEN0(c) || !byte(c, 0x03000f2c) ||
       word(c, 0x0203a0f4) != 0x080fd359 || !fieldBag(c) ||
       word(c, 0x03005df4) != 0x0809fc25 || byte(c, bag + 9) != 4)
     return false;
@@ -240,7 +241,7 @@ static bool bikeUse(const GameReadPort *c, unsigned cb) {
 // Special 0197/19 opens the Show picker, returning to the same lobby script.
 static bool apprenticeBag(const GameReadPort *c) {
   return byte(c, bag + 8) == 9 && word(c, bag + 4) == 0x081ade6d &&
-         c->crc32 == 0x1f1c08fb && word(c, 0x03000e48) == 0x082b6b19 &&
+         emeraldCrcIsEN0(c) && word(c, 0x03000e48) == 0x082b6b19 &&
          word(c, 0x0203731c) == 0x0853b764 && half(c, 0x020375f2) == 6;
 }
 

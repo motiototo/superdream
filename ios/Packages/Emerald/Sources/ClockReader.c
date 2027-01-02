@@ -1,6 +1,7 @@
 // BPEE wall-clock task. Hours are already 0...23. Task data[5] is the AM/PM
 // artwork, not a second source of time. Read both setting and return visits.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "ClockReader.h"
 
 bool bedroomClockRead(BedroomClockState *out) {
@@ -11,14 +12,14 @@ bool bedroomClockRead(BedroomClockState *out) {
     unsigned callback = c->word(0x030022c4);
     if (callback != 0x08134c9d && callback != 0x081349f5)
       return false;
-    if (c->word(0x080000ac) != 0x45455042 || c->byte(0x080000bc))
+    if (!emeraldHeaderIsBPEE0(c))
       return false;
     unsigned display = c->half(0x04000000);
     // The setting script installs the callback before it creates the hands.
     // Reveal the bezel as the field display and then its tasks retire.
     // Four dim frames lead into the first visible palette step (1/8).
     if (callback == 0x081349f5) {
-      if (c->crc32 != 0x1f1c08fb || c->word(0x030022c8) != 0x0809e8b5 ||
+      if (!emeraldCrcIsEN0(c) || c->word(0x030022c8) != 0x0809e8b5 ||
           c->word(0x03000e48) != 0x0829284f || c->byte(0x030026f8))
         return false;
       unsigned fn = c->word(task), active = c->byte(task + 4),

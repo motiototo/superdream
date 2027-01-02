@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "Evolution.h"
 #include "BagText.h"
 #include "PartyName.h"
@@ -140,8 +141,7 @@ bool evolutionRead(EvolutionState *out) {
     if (!c || !c->advanced)
       return false;
     unsigned cb = word(c, mainCallback);
-    if ((cb != 0x0813e3a5 && cb != 0x08038421) || c->crc32 != 0x1f1c08fb ||
-        word(c, 0x080000ac) != 0x45455042 || byte(c, 0x080000bc))
+    if ((cb != 0x0813e3a5 && cb != 0x08038421) || !emeraldIsEN0(c))
       return false;
     EvolutionState s = {0};
     unsigned t = 0;
@@ -213,7 +213,7 @@ bool evolutionReturn(EvolutionState *s) {
   if (!s || s->phase != 16 || !s->transformed || s->fade != 16)
     return false;
   const GameReadPort *c = gameReadFrame();
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) ||
       word(c, mainCallback + 4) != 0x080b1919 || !byte(c, 0x03000f2c) ||
       byte(c, 0x0202433a) != 1 || word(c, 0x02024068) ||
       word(c, 0x02024214) != 0x082da96c || byte(c, printer + 27))

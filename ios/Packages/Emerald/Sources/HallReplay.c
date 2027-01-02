@@ -1,4 +1,5 @@
 #include "HallReplay.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include "PartyName.h"
 
@@ -72,7 +73,7 @@ static bool records(const GameReadPort *c, HallReplayState *s,
 
 bool hallReplayRead(HallReplayState *out, HallRecord team[6]) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !out || !team || c->crc32 != 0x1f1c08fb)
+  if (!c || !out || !team || !emeraldCrcIsEN0(c))
     return false;
   unsigned cb = c->word(0x030022c4);
   if (cb != pcInit && cb != hallMain && cb != 0x080860c9 && cb != 0x080860f5)

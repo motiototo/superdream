@@ -33,7 +33,7 @@ final class Verdanturf {
   }
 
   func sample() {
-    guard let c = gameReadFrame()?.pointee, c.advanced, c.crc32 == 0x1f1c_08fb,
+    guard let c = gameReadFrame()?.pointee, c.advanced, c.crc32 == Profiles.emeraldCRC32EN0,
       c.word(0x0300_22c4) == 0x0808_5e5d || c.word(0x0300_22c4) == 0x0808_5e51
     else { return resetIfNeeded() }
     let pan = c.word(0x0300_22c4) == 0x0808_5e51

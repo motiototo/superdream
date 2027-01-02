@@ -1,6 +1,7 @@
 // English BPEE. No save, video or task writes. The intro owns task slot zero
 // until it hands off to the naming screen or the overworld.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "Opening.h"
 #include "WaldaRead.h"
 #include "NameRater.h"
@@ -896,7 +897,7 @@ static bool menuSetup(const GameReadPort *c, unsigned cb) {
 // never be enough to start or resume the animation.
 bool openingContinueLoad(void) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) ||
       byte(c, 0x03006210) != 1 || half(c, 0x05000000))
     return false;
   unsigned fn = word(c, task), phase = byte(c, 0x030026f8);
@@ -927,8 +928,8 @@ bool openingContinueLoad(void) {
 // screen becoming drawable. Never extend a transition by elapsed time.
 bool openingTransition(OpeningState *out, const OpeningState *previous) {
   const GameReadPort *c = gameReadFrame();
-  if (!out || !c || !c->advanced || c->crc32 != 0x1f1c08fb ||
-      word(c, 0x080000ac) != 0x45455042)
+  if (!out || !c || !c->advanced || !emeraldCrcIsEN0(c) ||
+      !emeraldCodeIsBPEE(c))
     return false;
   unsigned cb = word(c, 0x030022c4), fn = word(c, task);
   unsigned phase = byte(c, 0x030026f8), control = half(c, display);
@@ -1108,7 +1109,7 @@ bool openingRead(OpeningState *out, char text[256], char keys[128]) {
         cb != 0x080ba4b1)
       return false;
     uint32_t crc = c->crc32;
-    if (crc != 0x1f1c08fb || word(c, 0x080000ac) != 0x45455042) return false;
+    if (!emeraldCrc32IsEN0(crc) || !emeraldCodeIsBPEE(c)) return false;
     if (boot) {
         OpeningState s = {.held = half(c, 0x030022ec)};
         if (!bootSequence(c, &s, cb))

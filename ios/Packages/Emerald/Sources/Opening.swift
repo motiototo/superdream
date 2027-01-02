@@ -79,7 +79,7 @@ private struct OpeningNotices {
   let optionNames: [String]
 
   init?() {
-    guard let g = gameReadFrame()?.pointee, g.advanced, g.crc32 == 0x1f1c_08fb,
+    guard let g = gameReadFrame()?.pointee, g.advanced, g.crc32 == Profiles.emeraldCRC32EN0,
       let tiles = Self.inflate(g, 0x08dc_3d74, end: 0x08dc_3fd4, size: 39 * 32),
       let map = Self.inflate(g, 0x08dc_3fd4, end: 0x08dc_4120, size: 32 * 32 * 2)
     else { return nil }

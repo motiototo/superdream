@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BattleReader.h"
+#include "EmeraldVersion.h"
 #include "GameRead.h"
 
 // Offline Tower Multi. The trainer bit is only set after the automatic
@@ -17,7 +18,7 @@ enum {
 
 static inline bool towerPartyRoom(const GameReadPort *c) {
   unsigned save = c->word(0x03005d8c);
-  return c->crc32 == 0x1f1c08fb && !(save & 3) && save >= 0x02000000 &&
+  return emeraldCrcIsEN0(c) && !(save & 3) && save >= 0x02000000 &&
          save <= 0x02040000 - 6 && c->half(save + 4) == 0x111a &&
          c->word(0x0203bc88) == TowerPartyPool && c->half(0x02038bca) < 300 &&
          c->half(0x02038bcc) < 300 && c->half(TowerPartyPartner) < 300;

@@ -1,6 +1,7 @@
 // English Emerald rev 0. Observe only the cartridge's displayed windows,
 // task and viewer allocations. Save validation and all actions stay in ROM.
 #include "MysteryGift.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include "MailText.h"
 
@@ -300,7 +301,7 @@ bool mysteryGiftRead(MysteryGiftState *out, bool *followingAttempt) {
     return false;
   bool attempt = *followingAttempt;
   *followingAttempt = false;
-  if (!g || !g->advanced || g->crc32 != 0x1f1c08fb)
+  if (!g || !g->advanced || !emeraldCrcIsEN0(g))
     return false;
   unsigned cb = g->word(0x030022c4);
   if (cb != 0x08018439 && cb != 0x0802f6b1 && !attempt)

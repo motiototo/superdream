@@ -1,5 +1,6 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -16,7 +17,7 @@ bool hillFloorRead(int map, uint16_t *cells, uint8_t *traits, uint8_t *styles);
 // The ROM event count stays zero. Only extend the distant actor scan for
 // the installed pair of generated templates on a matching Hill floor.
 static inline bool hillTemplates(const GameReadPort *c, unsigned p) {
-  if (p < 0x02000000 || p > 0x0203c000 || (p & 3) || c->crc32 != 0x1f1c08fb)
+  if (p < 0x02000000 || p > 0x0203c000 || (p & 3) || !emeraldCrcIsEN0(c))
     return false;
   unsigned id = c->half(p + 4);
   if ((id & 255) != 26 || id < 0x3d1a || id > 0x401a ||

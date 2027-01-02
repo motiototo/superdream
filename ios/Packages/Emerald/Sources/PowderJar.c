@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "PowderJar.h"
 #include "BagText.h"
 
@@ -212,7 +213,7 @@ static bool counterRead(const GameReadPort *g, PowderState *s,
 // screen. Keep only the last prompt, without controls, through setup.
 int powderTutorDim(int list) {
   const GameReadPort *g = gameReadFrame();
-  if (!g || !g->advanced || g->crc32 != 0x1f1c08fb ||
+  if (!g || !g->advanced || !emeraldCrcIsEN0(g) ||
       (list != 9 && list != 10) || !g->byte(0x03000f2c) ||
       g->word(script + 4) != 0x0826569e ||
       g->half(0x020375e0) != (unsigned)list)
@@ -291,7 +292,7 @@ static bool lounge(const GameReadPort *g, PowderState *s, PowderRow *rows) {
 
 bool powderRead(PowderState *s, PowderRow rows[6]) {
   const GameReadPort *g = gameReadFrame();
-  if (!s || !rows || !g || !g->advanced || g->crc32 != 0x1f1c08fb ||
+  if (!s || !rows || !g || !g->advanced || !emeraldCrcIsEN0(g) ||
       g->word(0x030022c4) != 0x08085e5d || !g->byte(0x03000f2c) ||
       g->word(windows) != 0x1b0f0200 || (g->byte(0x02037fdb) & 128))
     return false;

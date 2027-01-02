@@ -1,6 +1,7 @@
 // English Emerald, Ranking Hall. The two specials at 081a4aa0/081a4ae8
 // share one window, but run the ranking calculation anew on each page.
 #include "FrontierRecords.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include "PartyName.h"
 
@@ -163,7 +164,7 @@ static bool results(const GameReadPort *g, unsigned pc,
 
 bool frontierRecordsRead(FrontierRecordsState *out) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !out || !c->advanced || c->crc32 != 0x1f1c08fb ||
+  if (!c || !out || !c->advanced || !emeraldCrcIsEN0(c) ||
       c->word(0x030022c4) != 0x08085e5d || !c->byte(0x03000f2c))
     return false;
   unsigned pc = c->word(0x03000e48);

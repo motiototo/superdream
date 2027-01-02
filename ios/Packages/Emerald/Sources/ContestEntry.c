@@ -1,4 +1,5 @@
 #include "BagText.h"
+#include "EmeraldVersion.h"
 #include "Game.h"
 #include "GameRead.h"
 #include "PartyName.h"
@@ -262,8 +263,7 @@ bool contestEntryRead(ContestEntryState *s, ContestEntryRow rows[7]) {
     return false;
   unsigned cb = g->word(0x030022c4);
   if ((cb != 0x08085e5d && cb != 0x081b01b1) || !g->byte(0x03000f2c) ||
-      g->byte(0x03003124) || g->word(0x080000ac) != 0x45455042 ||
-      g->byte(0x080000bc))
+      g->byte(0x03003124) || !emeraldHeaderIsBPEE0(g))
     return false;
   unsigned save = g->word(0x03005d8c), pc = g->word(script + 8);
   if ((save & 3) || save < 0x02000000 || save > 0x0203e000)

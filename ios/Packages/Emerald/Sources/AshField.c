@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "AshField.h"
 #include <string.h>
 
@@ -70,7 +71,7 @@ static void stride(const GameReadPort *c, AshFieldState *s) {
 bool ashFieldRead(AshFieldState *out, uint32_t green[AshPatchCount]) {
     const GameReadPort *c = gameReadFrame();
     if (!c || !out || !green || word(c, 0x030022c4) != 0x08085e5d ||
-        word(c, 0x080000ac) != 0x45455042 || byte(c, 0x080000bc) ||
+        !emeraldHeaderIsBPEE0(c) ||
         word(c, 0x02037318) != 0x083fa5c4 || word(c, 0x0203731c) != 0x08529e54)
         return false;
     unsigned save = word(c, 0x03005d8c), player = word(c, 0x03005d90);

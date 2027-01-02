@@ -1,6 +1,7 @@
 // English Emerald, BPEE rev 0. Read only. MatchCall owns power, the three
 // main menu variants, the directory, options, and calls, including fades.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "NavPages.h"
 #include "BagIcon.h"
 #include "BagText.h"
@@ -36,7 +37,7 @@ typedef struct {
 // In particular 0x081c97bd is shared by every *departing* menu.
 static bool owner(const GameReadPort *c, Owner *o) {
     if (!c || word(c,0x030022c4) != 0x081c7401 ||
-        word(c,0x080000ac) != 0x45455042 || byte(c,0x080000bc)) return false;
+        !emeraldHeaderIsBPEE0(c)) return false;
     unsigned root = word(c,0x0203cf40), save = word(c,0x03005d8c);
     if (!ram(root,92) || !ram(save,0x31b0) || !flag(c,save,0x862)) return false;
     unsigned task = 0x03005e00;

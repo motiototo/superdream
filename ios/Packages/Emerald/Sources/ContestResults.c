@@ -1,4 +1,5 @@
 #include "ContestResults.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include "PartyName.h"
 #include <stdio.h>
@@ -33,7 +34,7 @@ static bool label(const GameReadPort *g, unsigned list, unsigned index,
 
 bool contestResultsRead(ContestResultsFrame *out, ContestResultsRow rows[4]) {
   const GameReadPort *g = gameReadFrame();
-  if (!g || !g->advanced || !out || !rows || g->crc32 != 0x1f1c08fb)
+  if (!g || !g->advanced || !out || !rows || !emeraldCrcIsEN0(g))
     return false;
   unsigned cb = g->word(0x030022c4);
   if ((cb != 0x080f5b01 && cb != 0x080f5c01) || g->byte(0x02039f2a) ||

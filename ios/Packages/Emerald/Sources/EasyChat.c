@@ -1,6 +1,7 @@
 // English Emerald rev 0. Read the working copy, never the caller's saved
 // phrase.
 #include "EasyChat.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 
 static bool ram(unsigned p, unsigned size) {
@@ -113,7 +114,7 @@ static bool groups(const GameReadPort *c, EasyChatState *s, unsigned p,
 
 bool easyChatRead(EasyChatState *s, ChatCell draft[9], ChatCell window[28]) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) ||
       c->word(0x030022c4) != 0x0811a279)
     return false;
   // Task 0811a2fc runs the input dispatcher only in state 1. State 2

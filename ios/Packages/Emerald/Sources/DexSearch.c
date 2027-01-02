@@ -1,6 +1,7 @@
 // English Emerald rev. 0. The picker and the filtered list are owned by
 // the cartridge. In particular, never re-run a filter against the save.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "DexSearch.h"
 #include "BagIcon.h"
 #include "BagText.h"
@@ -118,7 +119,7 @@ static unsigned snapshot(const GameReadPort *c, DexSearchState *s) {
     if (fn != search && (fn < build || fn > closeBook)) return 0;
     uint32_t crc = c->crc32;
     unsigned p = word(c, viewPtr);
-    if (crc != 0x1f1c08fb || !ram(p, 0x664)) return 0;
+    if (!emeraldCrc32IsEN0(crc) || !ram(p, 0x664)) return 0;
     *s = (DexSearchState){.menu = -1};
     if (fn == search) {
         if (!form(c, p, s)) return 0;

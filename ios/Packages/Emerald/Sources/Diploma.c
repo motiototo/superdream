@@ -1,6 +1,7 @@
 // English Emerald. The designer suspends the script after the diploma
 // special. Neither completing the Dex nor receiving the award owns a frame.
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include "PartyName.h"
 
@@ -110,7 +111,7 @@ static bool conversation(const GameReadPort *c, DiplomaState *s) {
 
 bool diplomaRead(DiplomaState *out) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !out || !c->advanced || c->crc32 != 0x1f1c08fb)
+  if (!c || !out || !c->advanced || !emeraldCrcIsEN0(c))
     return false;
   unsigned cb = c->word(callback);
   DiplomaState s = {.fade = 16, .frame = c->frame};

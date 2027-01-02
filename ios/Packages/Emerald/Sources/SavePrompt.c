@@ -1,6 +1,7 @@
 // BPEE rev 0. The same printer and yes/no menu are reused by scripts.
 // Identify the owner before reading the common nested save callback.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "SavePrompt.h"
 #include "BattlePyramid.h"
 #include "SlateportTent.h"
@@ -263,7 +264,7 @@ static bool message(const GameReadPort *c, unsigned source, SavePromptState *s) 
 
 bool savePromptRead(SavePromptState *out) {
     const GameReadPort *c = gameReadFrame();
-    if (!out || !c || !c->advanced || c->crc32 != 0x1f1c08fb ||
+    if (!out || !c || !c->advanced || !emeraldCrcIsEN0(c) ||
         word(c, mainCallback) != 0x08085e5d || !byte(c, 0x03000f2c) ||
         (half(c, 0x04000000) & 0x180) != 0x100 || half(c, 0x04000008) != 0x1f08)
       return false;

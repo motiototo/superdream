@@ -1,4 +1,5 @@
 #include "Tutorial.h"
+#include "EmeraldVersion.h"
 #include "GameRead.h"
 #include <string.h>
 
@@ -478,7 +479,7 @@ static bool snapshot(Core *c, TutorialFrame *t) {
         case 0x08059d51: case 0x080a92f9: case 0x080a933d: t->phase = TutorialBagReturn; break;
         default: return false; // flags and both battle mons persist back on the field
     }
-    if (c->crc32 != 0x1f1c08fb || word(c, 0x080000ac) != 0x45455042 || byte(c, 0x080000bc) ||
+    if (!emeraldIsEN0(c) ||
         byte(c, playerCount) != 1) return false;
 
     f->frame = c->frame;

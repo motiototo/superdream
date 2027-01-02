@@ -69,7 +69,7 @@ struct FieldHandoff {
 
   private var noSafariBalls: Bool {
     guard let c = gameReadFrame()?.pointee else { return false }
-    return c.advanced && c.crc32 == 0x1f1c_08fb && c.word(0x0202_2fec) == BattleSafari
+    return c.advanced && c.crc32 == Profiles.emeraldCRC32EN0 && c.word(0x0202_2fec) == BattleSafari
       && c.byte(0x0202_433a) == BattleNoBalls && c.byte(0x0203_a04c) == 0
       && c.word(0x0202_4068) == 0
   }

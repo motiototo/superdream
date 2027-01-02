@@ -41,7 +41,7 @@ enum SecretBaseField {
     -> (frame: UInt32, states: [Int: Self])?
   {
     guard room.map & 255 == 25, room.map >> 8 < 24, !room.editing,
-      let g = gameReadFrame()?.pointee, g.advanced, g.crc32 == 0x1f1c_08fb,
+      let g = gameReadFrame()?.pointee, g.advanced, g.crc32 == Profiles.emeraldCRC32EN0,
       g.word(0x0300_22c4) == 0x0808_5e5d
     else { return nil }
     // decorRoomRead already checked the save pointer and map. Only record zero

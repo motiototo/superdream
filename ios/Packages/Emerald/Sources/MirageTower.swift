@@ -19,7 +19,7 @@ struct MirageTower {
   mutating func sample(_ map: Int32, _ phase: RegionPhase) -> RegionPhase {
     self = Self()
     guard map == 0x6118 || map == 0x1a00, let g = gameReadFrame()?.pointee,
-      g.crc32 == 0x1f1c_08fb
+      g.crc32 == Profiles.emeraldCRC32EN0
     else { return phase }
     let pc = g.word(0x0300_0e48)
     tick = Float(g.word(0x0300_22e0) % 4096)

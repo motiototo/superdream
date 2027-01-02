@@ -1,6 +1,7 @@
 // English Emerald, BPEE revision 0. Follow the field's own Flash command.
 // Battle results, trainer IDs and the badge flag all change at different times.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "DojoLight.h"
 
 enum {
@@ -95,7 +96,7 @@ static bool reveal(const GameReadPort *c, DojoLightState *s) {
 bool dojoLightRead(DojoLightState *out) {
     const GameReadPort *c = gameReadFrame();
     if (!out || !c || c->word(0x030022c4) != 0x08085e5d ||
-        c->word(0x080000ac) != 0x45455042 || c->byte(0x080000bc)) return false;
+        !emeraldHeaderIsBPEE0(c)) return false;
     unsigned save = c->word(0x03005d8c);
     // A warp can publish the saved map before installing the corresponding grid.
     if ((save & 3) || save < 0x02000000 || save > 0x02040000 - 0x34) return false;

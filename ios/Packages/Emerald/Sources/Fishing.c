@@ -1,10 +1,11 @@
 #include "Fishing.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 
 // English BPEE. The registered shortcut and Bag Use both create the same
 // field task. Its data[15] chooses the rod even with another item registered.
 static unsigned fieldTask(const GameReadPort *g, unsigned function) {
-  if (!g || g->crc32 != 0x1f1c08fb || g->word(0x030022c4) != 0x08085e5d)
+  if (!g || !emeraldCrcIsEN0(g) || g->word(0x030022c4) != 0x08085e5d)
     return 0;
   for (unsigned t = 0x03005e00; t < 0x03006080; t += 40)
     if (g->byte(t + 4) == 1 && g->word(t) == function)

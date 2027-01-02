@@ -11,7 +11,7 @@ struct Broadcast {
   mutating func sample() {
     glass = nil
     guard let g = gameReadFrame()?.pointee, g.advanced,
-      g.crc32 == 0x1f1c_08fb, regionMap() >= 0
+      g.crc32 == Profiles.emeraldCRC32EN0, regionMap() >= 0
     else { return }
     let layout = g.word(0x0203_7318)
     // Building's 002/003 and the house tileset's 21e all have behaviour

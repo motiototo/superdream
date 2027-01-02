@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "Market.h"
 #include <string.h>
 
@@ -353,7 +354,7 @@ bool marketMenuRead(MarketState *out, MarketItem items[MarketCapacity], char mes
     if (!stockScript(c, pc)) return false;
     if (reload) {
       unsigned stage = byte(c, 0x030026f8), after = word(c, 0x03005dac);
-      if (!c->advanced || c->crc32 != 0x1f1c08fb || stage > 3 ||
+      if (!c->advanced || !emeraldCrcIsEN0(c) || stage > 3 ||
           (cb == 0x080860c9 && (stage || !task(c, 0x081ae459))))
         return false;
       // FieldCB_ReturnToShop gives way to the clerk task on the

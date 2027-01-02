@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "CurrentRide.h"
 #include "Game.h"
 
@@ -16,7 +17,7 @@ static bool ocean(int map) {
 // the cartridge header. In particular, don't read old objects during Dive.
 static unsigned surfer(const GameReadPort *c, int map) {
     if ((!ocean(map) && map != 0x2118 && map != 0x2218) ||
-        !c || c->word(0x080000ac) != 0x45455042 || gameLocked() ||
+        !c || !emeraldCodeIsBPEE(c) || gameLocked() ||
         (c->byte(Avatar) & 0x18) != 8 || c->byte(Avatar+2) != 2)
         return 0;
     unsigned index = c->byte(Avatar+5);

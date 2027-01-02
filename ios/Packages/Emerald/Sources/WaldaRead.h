@@ -1,12 +1,13 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "Walda.h"
 
 // English BPEE. The father in Rustboro Flat 1, upstairs, calls naming
 // template 4. Its return address and destination are shared by both visits.
 static inline bool waldaFather(const GameReadPort *c) {
   unsigned save = c->word(0x03005d8c);
-  return c->crc32 == 0x1f1c08fb && save >= 0x02000000 &&
+  return emeraldCrcIsEN0(c) && save >= 0x02000000 &&
          save <= 0x02040000 - 0x3d87 && !(save & 3) &&
          c->half(save + 4) == 0x090b && c->half(0x020375f2) == 6;
 }
@@ -22,7 +23,7 @@ static inline bool waldaKeyboard(const GameReadPort *c, unsigned p) {
 // 080cadd8 gates the fifth theme on the separate 080d2494 getter.
 static inline bool waldaDesign(const GameReadPort *c, WaldaDesign *out) {
   unsigned save = c->word(0x03005d8c);
-  if (c->crc32 != 0x1f1c08fb || save < 0x02000000 ||
+  if (!emeraldCrcIsEN0(c) || save < 0x02000000 ||
       save > 0x02040000 - 0x3d87 || (save & 3) || c->byte(save + 0x3d86) != 1)
     return false;
   unsigned icon = c->byte(save + 0x3d84), pattern = c->byte(save + 0x3d85);

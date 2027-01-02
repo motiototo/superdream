@@ -1,5 +1,6 @@
 #pragma once
 #include "PyramidGrid.h"
+#include "EmeraldVersion.h"
 
 // BPEE. The summit shares the maze trainer flag, but the King is a
 // three-mon challenge. Floor trainers have just one opponent each.
@@ -41,7 +42,7 @@ static inline bool pyramidBattle(unsigned flags) {
 // layout ID and the cartridge's challenge state on either side of the pan.
 static inline bool pyramidRoster(const GameReadPort *c, unsigned flags, int map,
                                  unsigned pc) {
-  if (!pyramidBattle(flags) || c->crc32 != 0x1f1c08fb ||
+  if (!pyramidBattle(flags) || !emeraldCrcIsEN0(c) ||
       c->byte(0x020244e9) != 3)
     return false;
   unsigned save = c->word(0x03005d8c), progress = c->word(0x03005d90);

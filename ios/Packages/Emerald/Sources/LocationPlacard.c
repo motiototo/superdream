@@ -1,4 +1,5 @@
 #include "LocationPlacard.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include "PartyName.h"
 
@@ -46,7 +47,7 @@ static bool printedName(const GameReadPort *c, char *name, size_t capacity) {
 }
 
 static bool sample(const GameReadPort *c, LocationPlacard *p) {
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) ||
       c->word(0x030022c4) != 0x08085e5d)
     return false;
   unsigned slot = c->byte(0x02039dd4);
@@ -82,7 +83,7 @@ static bool sample(const GameReadPort *c, LocationPlacard *p) {
 
 bool locationOnResume(LocationPlacard *p) {
   const GameReadPort *c = gameReadFrame();
-  if (!p || !c || !c->advanced || c->crc32 != 0x1f1c08fb ||
+  if (!p || !c || !c->advanced || !emeraldCrcIsEN0(c) ||
       c->word(0x030022c4) != 0x08085e5d)
     return false;
   *p = (LocationPlacard){.frame = c->frame};

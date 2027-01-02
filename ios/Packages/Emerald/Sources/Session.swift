@@ -103,6 +103,11 @@ enum Profiles {
   }
   #endif
   static let emerald = "f3ae088181bf583e55daf962a92bb46f4f1d07b7"
+  // CRC32 of English rev 0. Same value as EMERALD_CRC32_EN0 in EmeraldVersion.h;
+  // the Swift readers compare against this instead of repeating the literal.
+  static let emeraldCRC32EN0: UInt32 = 0x1f1c_08fb
+  // Japanese Emerald (BPEJ): known, not enhanced, not in registry -> classic player.
+  static let emeraldJP = "d7cf8f156ba9c455d164e1ea780a6bf1945465c2"
   static let registry: [String: Enhancement] = [
     emerald: Enhancement(
       pack: .littleroot, manifest: "scene.json",

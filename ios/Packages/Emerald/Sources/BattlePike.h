@@ -1,6 +1,7 @@
 #pragma once
 #include <stdbool.h>
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 
 // BPEE. The Pike reuses the Tower's singles flag and the Brain sentinel.
 // Only the normal room's paused battle specials distinguish the two trainer
@@ -28,7 +29,7 @@ static inline bool pikeField(const GameReadPort *c, int map) {
   unsigned save = c->word(0x03005d8c);
   return (map == PikePaths || map == PikeRoom || map == PikeWildRoom ||
           map == 0x231a) &&
-         c->crc32 == 0x1f1c08fb && c->byte(0x020244e9) == 3 && !(save & 3) &&
+         emeraldCrcIsEN0(c) && c->byte(0x020244e9) == 3 && !(save & 3) &&
          save >= 0x02000000 && save <= 0x02040000 - 0x153c &&
          c->half(save + 4) == (unsigned)map && c->half(save + 0x153a) == 5;
 }

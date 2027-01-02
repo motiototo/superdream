@@ -1,4 +1,5 @@
 #include "MoveDeleter.h"
+#include "EmeraldVersion.h"
 #include "GameRead.h"
 #include "PartyName.h"
 
@@ -25,7 +26,7 @@ static bool scriptParty(const GameReadPort *g) {
 }
 
 static unsigned service(const GameReadPort *g, unsigned cb) {
-  if (!g->advanced || g->crc32 != 0x1f1c08fb || !g->byte(0x03000f2c))
+  if (!g->advanced || !emeraldCrcIsEN0(g) || !g->byte(0x03000f2c))
     return 0;
   unsigned save = g->word(0x03005d8c);
   // During reload the save blocks relocate. The paused PC and the

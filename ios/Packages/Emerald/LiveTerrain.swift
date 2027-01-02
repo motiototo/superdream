@@ -24,7 +24,7 @@ final class LiveTerrain {
     // Same frame and RAM format as WorldReader. Keep actor decoding, scripts,
     // handoffs and controller ownership in the original title.
     static func read(_ site: Site, startMenu: Bool = false, entering: Bool = false) -> Sample? {
-      guard let port = gameReadFrame()?.pointee, port.advanced, port.crc32 == 0x1f1c08fb,
+      guard let port = gameReadFrame()?.pointee, port.advanced, port.crc32 == Profiles.emeraldCRC32EN0,
         port.word(0x0300_22c4) == 0x0808_5e5d,
         // Field entry and Start restore the map and objects before the final
         // palette fade. Keep the normal header, player and grid checks below.

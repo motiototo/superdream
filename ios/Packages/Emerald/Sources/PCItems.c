@@ -1,6 +1,7 @@
 // English Emerald rev 0. All inventory changes, including reordering and
 // debiting the source on receipt dismissal, belong to the cartridge.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "PCItems.h"
 #include "BagIcon.h"
 #include "BagText.h"
@@ -262,7 +263,7 @@ bool pcItemsRead(PCItemsState *s, PCItemStack rows[PCRows]) {
     unsigned t = owner(c);
     if (!t || !s || !rows) return false;
     uint32_t crc = c->crc32;
-    if (crc != 0x1f1c08fb) return false;
+    if (!emeraldCrc32IsEN0(crc)) return false;
     *s = (PCItemsState){.moving = -1, .choice = -1, .pocket = -1};
     bool neutral = !half(c, 0x030022ec);
     s->ready = neutral && !(byte(c, 0x02037fdb) & 128);

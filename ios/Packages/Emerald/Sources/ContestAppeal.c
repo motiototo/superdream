@@ -1,4 +1,5 @@
 #include "ContestAppeal.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include "PartyName.h"
 
@@ -95,7 +96,7 @@ bool contestAppealRead(AppealFrame *f, AppealEntry entries[4],
                        AppealOption choices[4]) {
   const GameReadPort *c = gameReadFrame();
   if (!f || !entries || !choices || !c || !c->advanced ||
-      c->crc32 != 0x1f1c08fb || c->byte(link) || c->byte(player) != 3)
+      !emeraldCrcIsEN0(c) || c->byte(link) || c->byte(player) != 3)
     return false;
   unsigned callback = c->word(0x030022c4);
   if (callback == 0x080d7b25) {

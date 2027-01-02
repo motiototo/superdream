@@ -1,5 +1,6 @@
 // BPEE rev 0. All addresses below belong to this specific cartridge.
 #include "BootService.h"
+#include "EmeraldVersion.h"
 #include "GameRead.h"
 #include "BagText.h"
 #include "MailText.h"
@@ -233,7 +234,7 @@ static bool backup(const GameReadPort *g, BootServiceState *s, unsigned cb) {
 
 bool bootServiceRead(BootServiceState *out) {
   const GameReadPort *g = gameReadFrame();
-  if (!out || !g || !g->advanced || g->crc32 != 0x1f1c08fb)
+  if (!out || !g || !g->advanced || !emeraldCrcIsEN0(g))
     return false;
   unsigned cb = g->word(0x030022c4), fn = g->word(task);
   BootServiceState s = {.cursor = -1};

@@ -1,6 +1,7 @@
 // English Emerald rev 0. Ordinary speech, including the stories themselves,
 // stays with the field printer. These specials have their own input tasks.
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 
 enum {
@@ -180,7 +181,7 @@ static bool items(const GameReadPort *c, unsigned t, MauvilleState *s,
 
 bool mauvilleRead(MauvilleState *s, MauvilleRow rows[9]) {
   const GameReadPort *c = gameReadFrame();
-  if (!s || !rows || !c || !c->advanced || c->crc32 != 0x1f1c08fb ||
+  if (!s || !rows || !c || !c->advanced || !emeraldCrcIsEN0(c) ||
       c->half(0x020375f2) != 2 || !gameLocked())
     return false;
   unsigned save = c->word(0x03005d8c), pc = c->word(0x03000e48);

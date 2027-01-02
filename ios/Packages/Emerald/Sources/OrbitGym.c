@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "OrbitGym.h"
 #include <string.h>
 
@@ -169,8 +170,7 @@ static bool readObjects(const GameReadPort *c, OrbitGymState *s, OrbitGymPiece *
 
 bool orbitGymRead(OrbitGymState *state, OrbitGymPiece pieces[OrbitGymCount]) {
     const GameReadPort *c = gameReadFrame();
-    if (!state || !pieces || !c || c->word(0x080000ac) != 0x45455042 ||
-        c->byte(0x080000bc) || c->word(0x030022c4) != fieldCB ||
+    if (!state || !pieces || !c || !emeraldHeaderIsBPEE0(c) || c->word(0x030022c4) != fieldCB ||
         c->word(mapHeader) != layout || c->word(mapHeader + 4) != events ||
         c->word(events) != 0x02090e24) return false;
     unsigned save = c->word(0x03005d8c);

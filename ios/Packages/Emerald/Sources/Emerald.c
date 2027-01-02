@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "LilycoveLady.h"
 #include "BagText.h"
 #include "Game.h"
@@ -155,7 +156,7 @@ bool emeraldSpeciesName(int id, char name[32]) {
     return false;
   name[0] = 0;
   const GameReadPort *c = gameReadFrame();
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb || id <= 0 ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) || id <= 0 ||
       (id > 251 && id < 277) || id > 411)
     return false;
   return menuText(c, 0x083185c8 + 11 * id, 11, name, 32);

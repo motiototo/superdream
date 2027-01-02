@@ -1,5 +1,6 @@
 #pragma once
 #include "BagText.h"
+#include "EmeraldVersion.h"
 
 // Read short English labels from the current cartridge on the display
 // thread. Bound both the input span and the UTF-8 output. No borrowed
@@ -7,8 +8,7 @@
 static inline size_t emeraldMenuText(uint32_t address, uint8_t stop,
                                      uint8_t *_Nullable out, size_t capacity) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb ||
-      c->word(0x080000ac) != 0x45455042 || c->byte(0x080000bc) || !out ||
+  if (!c || !c->advanced || !emeraldIsEN0(c) || !out ||
       !capacity || address < 0x08000000 || address >= 0x09000000)
     return 0;
   unsigned limit = 0x09000000 - address;

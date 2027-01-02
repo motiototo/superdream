@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "LearnMove.h"
 #include "BagIcon.h"
 #include "BagText.h"
@@ -23,10 +24,9 @@ enum {
 };
 
 static bool emerald(const GameReadPort *c) {
-    if (!c || !c->advanced || word(c, 0x080000ac) != 0x45455042 ||
-        byte(c, 0x080000bc)) return false;
+    if (!c || !c->advanced || !emeraldHeaderIsBPEE0(c)) return false;
     uint32_t crc = c->crc32;
-    return crc == 0x1f1c08fb;
+    return emeraldCrc32IsEN0(crc);
 }
 
 static bool romText(const GameReadPort *c, unsigned p, char *out, unsigned capacity) {

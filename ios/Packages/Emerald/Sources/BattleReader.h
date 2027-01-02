@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "BattlePalace.h"
+#include "EmeraldVersion.h"
 #include "BattlePike.h"
 #include "IslandEvents.h"
 #include "TrainerHill.h"
@@ -45,7 +46,7 @@ static inline const CaveFight *caveEncounter(const GameReadPort *c) {
       {0x6718, 0x08537818, 0x0823b04c, BattleStormWild, 404},
       {0x6918, 0x08537880, 0x0823b11d, BattleDroughtWild, 405},
   };
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb)
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c))
     return 0;
   unsigned save = c->word(0x03005d8c);
   if (save < 0x02000000 || save > 0x0203fffa || (save & 3))
@@ -135,7 +136,7 @@ static inline bool challengeDouble(unsigned flags) {
 static inline bool challengeRoster(const GameReadPort *c, unsigned flags,
                                    int map, unsigned id, unsigned size) {
   unsigned save = c->word(0x03005d8c);
-  if (c->crc32 != 0x1f1c08fb || (save & 3) || save < 0x02000000 ||
+  if (!emeraldCrcIsEN0(c) || (save & 3) || save < 0x02000000 ||
       save > 0x02040000 - 0x153c || c->half(save + 4) != (unsigned)map ||
       c->word(FacilityTrainerPool) != 0x085d5acc ||
       c->word(0x0203bc8c) != 0x085d97bc)

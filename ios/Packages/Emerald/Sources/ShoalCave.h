@@ -1,5 +1,6 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 
 // BPEE keeps the entrance and inner room event headers at both tides.
 // The two unused map numbers supply the mounted high-water meshes only.
@@ -37,7 +38,7 @@ static inline int shoalRead(int map, ShoalDeposit out[6]) {
   if (!shoalRoom(map))
     return 0;
   const GameReadPort *g = gameReadFrame();
-  if (!g || !g->advanced || g->crc32 != 0x1f1c08fb)
+  if (!g || !g->advanced || !emeraldCrcIsEN0(g))
     return 0;
   unsigned save = g->word(0x03005d8c);
   if (save < 0x02000000 || save > 0x02040000 - 6 || g->half(save + 4) != map)

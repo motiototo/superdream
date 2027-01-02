@@ -1,6 +1,7 @@
 // English Emerald. Only the pass opened by Start owns this allocation.
 // Cover, page turn and directory run under the same main callback.
 #include "FrontierPass.h"
+#include "EmeraldVersion.h"
 #include "RecordedBattle.h"
 #include "StartReturn.h"
 #include "PartyName.h"
@@ -137,7 +138,7 @@ bool frontierPassRead(FrontierPassState *out) {
 
 bool frontierTransitRead(bool leavingPass, FrontierTransit *out) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !out || !c->advanced || c->crc32 != 0x1f1c08fb)
+  if (!c || !out || !c->advanced || !emeraldCrcIsEN0(c))
     return false;
   unsigned cb = c->word(mainCallback), stage = c->byte(0x030026f8);
   bool dome = cb == 0x08085ffd;

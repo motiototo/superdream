@@ -1,6 +1,7 @@
 // English Emerald rev 0. The list and search result tasks share the same
 // entry child. Area delegates its input to a further, short-lived map task.
 #include "DexViewer.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 
 enum {
@@ -108,7 +109,7 @@ bool dexViewerRead(DexViewerState *out) {
     return false;
   *out = (DexViewerState){0};
   const GameReadPort *c = gameReadFrame();
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) ||
       c->word(0x030022c4) != 0x080bb775 || c->byte(tasks + 4) != 1)
     return false;
   unsigned parent = c->word(tasks), id = c->half(tasks + 8), p = c->word(view);

@@ -1,11 +1,12 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 
 // BPEE, Slateport 9.5. The layout is shared by several houses. Require
 // the suspended script and its speaker, including the caller of the shared
 // nickname special. The script stays suspended across both field reloads.
 static inline bool nameRaterWait(const GameReadPort *c, unsigned pc) {
-  return c->advanced && c->crc32 == 0x1f1c08fb && c->word(0x03000e48) == pc &&
+  return c->advanced && emeraldCrcIsEN0(c) && c->word(0x03000e48) == pc &&
          c->byte(0x03000e41) == 1 && c->byte(0x03000f2c) &&
          c->word(0x02037318) == 0x08428fe8 && c->half(0x020375f2) == 1;
 }

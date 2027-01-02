@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "SellMenu.h"
 #include "BagIcon.h"
 #include <stdio.h>
@@ -27,7 +28,7 @@ static bool selling(const GameReadPort *c) {
         word(c, bag + 4) != 0x080dfc49 || byte(c, bag + 8) != 3 ||
         !byte(c, 0x03000f2c) || byte(c, task + 4) != 1) return false;
     uint32_t crc = c->crc32;
-    return crc == 0x1f1c08fb;
+    return emeraldCrc32IsEN0(crc);
 }
 
 // A printer prefix is bounded by its current glyph pointer. Once the

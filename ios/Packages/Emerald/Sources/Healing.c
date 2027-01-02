@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "Healing.h"
 #include "Game.h"
 #include "PartyName.h"
@@ -102,7 +103,7 @@ static bool readState(const GameReadPort *c, HealingState *s, HealingSlot *slots
     if (pc != intake && pc != turn && pc != effect && pc != facePlayer &&
         pc != restore && pc != thanks) return false;
     uint32_t crc = c->crc32;
-    if (crc != 0x1f1c08fb || !counter(c)) return false;
+    if (!emeraldCrc32IsEN0(crc) || !counter(c)) return false;
     bool nested = pc != intake && pc != thanks;
     if (byte(c, script) != (nested ? 2 : 1) ||
         (nested && word(c, script + 16) != 0x08271978)) return false;

@@ -1,4 +1,5 @@
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "Game.h"
 #include "PartyName.h"
 #include "PartyRoster.h"
@@ -124,7 +125,7 @@ static bool fromBag(const GameReadPort *c) {
 // Field PP restoratives use a different Bag handler from HP medicine.
 // At openUse the previous Party menu fields may still be stale.
 static bool openingPPItem(const GameReadPort *c, unsigned cb) {
-  if ((cb != openUse && cb != loadParty) || c->crc32 != 0x1f1c08fb ||
+  if ((cb != openUse && cb != loadParty) || !emeraldCrcIsEN0(c) ||
       word(c, bag + 4) != field || byte(c, bag + 8) || byte(c, bag + 9))
     return false;
   unsigned id = half(c, bag + 40);
@@ -163,7 +164,7 @@ static enum Picker battlePicker(const GameReadPort *c, unsigned cb) {
     // Arena and Fallarbor allow inspecting the team, never changing
     // its order. Match the active room, trainer and its facility data.
     unsigned save = word(c, 0x03005d8c);
-    if (!ram(save, 6) || c->crc32 != 0x1f1c08fb ||
+    if (!ram(save, 6) || !emeraldCrcIsEN0(c) ||
         !battleArenaRoster(flags, half(c, save + 4), half(c, 0x02038bca),
                            byte(c, partyCount)) ||
         byte(c, 0x02023065) != 2)
@@ -177,7 +178,7 @@ static enum Picker battlePicker(const GameReadPort *c, unsigned cb) {
              flags == PikePair || flags == PikeWild || pyramidBattle(flags) ||
              palaceBattle(flags)) {
     unsigned save = word(c, 0x03005d8c);
-    if (!ram(save, 6) || (palaceBattle(flags) && c->crc32 != 0x1f1c08fb))
+    if (!ram(save, 6) || (palaceBattle(flags) && !emeraldCrcIsEN0(c)))
       return noPicker;
     unsigned origin = half(c, save + 4), trainer = half(c, 0x02038bca);
     unsigned size = byte(c, partyCount);

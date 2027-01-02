@@ -1,6 +1,7 @@
 // English Emerald rev. 0. Read the list Emerald actually built, including
 // gaps, alternate sort orders, and the results of its seen-bit consistency checks.
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "IndexBook.h"
 #include <string.h>
 
@@ -21,7 +22,7 @@ static unsigned snapshot(const GameReadPort *c, IndexBookState *s) {
     if (!c || !c->advanced || word(c, mainCallback) != 0x080bb775 ||
         !byte(c, task + 4)) return 0;
     uint32_t crc = c->crc32;
-    if (crc != 0x1f1c08fb) return 0;
+    if (!emeraldCrc32IsEN0(crc)) return 0;
     unsigned p = word(c, viewPtr), fn = word(c, task);
     if (p < 0x02000000 || p > 0x02040000 - 0x664 || (p & 3)) return 0;
     // State 3 resets the length and appends sorted rows across VBlanks.
@@ -78,7 +79,7 @@ static unsigned snapshot(const GameReadPort *c, IndexBookState *s) {
 
 bool indexBookRead(IndexBookState *out) {
   const GameReadPort *c = gameReadFrame();
-  if (!out || !c || !c->advanced || c->crc32 != 0x1f1c08fb)
+  if (!out || !c || !c->advanced || !emeraldCrcIsEN0(c))
     return false;
   unsigned cb = word(c, mainCallback);
   if (cb == 0x080bb775)

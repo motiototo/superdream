@@ -1,4 +1,5 @@
 #include "NPCTrade.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include "PartyRoster.h"
 
@@ -32,7 +33,7 @@ static int height(const GameReadPort *c, unsigned p) {
 
 bool npcTradeRead(NPCTradeState *out) {
   const GameReadPort *c = gameReadFrame();
-  if (!out || !c || !c->advanced || c->crc32 != 0x1f1c08fb)
+  if (!out || !c || !c->advanced || !emeraldCrcIsEN0(c))
     return false;
   unsigned cb = c->word(0x030022c4);
   bool reload = cb == 0x080860c9 || cb == 0x080860f5;

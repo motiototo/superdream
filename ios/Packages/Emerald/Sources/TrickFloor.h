@@ -1,5 +1,6 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "OrbitGym.h"
 
 enum { TrickWheels = 0x091d, TrickIce = 0x0a1d };
@@ -17,7 +18,7 @@ static inline TrickFloor trickFloorRead(int map) {
   if (map != TrickWheels && map != TrickIce)
     return floor;
   const GameReadPort *c = gameReadFrame();
-  if (!c || c->crc32 != 0x1f1c08fb || c->word(0x030022c4) != 0x08085e5d)
+  if (!c || !emeraldCrcIsEN0(c) || c->word(0x030022c4) != 0x08085e5d)
     return floor;
   unsigned events = c->word(0x0203731c);
   if (map == TrickIce) {

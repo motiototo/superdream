@@ -1,10 +1,11 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 
 // The selected Start action persists while the field is being rebuilt.
 // Its row is different in the Safari Zone, Pike, Pyramid and early story.
 static inline bool selectedStartAction(const GameReadPort *c, unsigned id) {
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb || id > 12 ||
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c) || id > 12 ||
       c->word(0x030022c0) != 0x08085e05 || !c->byte(0x03000f2c) ||
       c->word(0x03005df4) != c->word(0x08510544 + id * 8))
     return false;

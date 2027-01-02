@@ -1,8 +1,9 @@
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 
 static unsigned hillSave(const GameReadPort *c) {
-  if (!c || !c->advanced || c->crc32 != 0x1f1c08fb)
+  if (!c || !c->advanced || !emeraldCrcIsEN0(c))
     return 0;
   unsigned p = c->word(0x03005d8c);
   return !(p & 3) && p >= 0x02000000 && p <= 0x0203c000 ? p : 0;

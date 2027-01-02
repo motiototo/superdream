@@ -1,11 +1,12 @@
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 
 // This special creates a scrollable list, not a script multichoice. Its
 // controller identifies the list task, whose rows point back into the ROM.
 int verdanturfRules(char *labels) {
   const GameReadPort *c = gameReadFrame();
-  if (!labels || !c || !c->advanced || c->crc32 != 0x1f1c08fb ||
+  if (!labels || !c || !c->advanced || !emeraldCrcIsEN0(c) ||
       regionMap() != VerdanturfLobby || !gameLocked() ||
       c->word(0x03000e48) != 0x08201b20 || c->word(0x02020010) != 0x0d011000 ||
       c->word(0x02020014) != 0x00640f0c || c->half(0x0600f81e) != 0xe214 ||

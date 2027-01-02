@@ -1,5 +1,6 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 
 // BPEE Sootopolis. Both brothers suspend immediately after special A2,
 // waitstate. The party callback and menu bytes survive the return, so on
@@ -9,7 +10,7 @@ static inline bool sizeJudgeTransition(const GameReadPort *c, unsigned cb) {
       cb != 0x080860f5 && cb != 0x08085e5d)
     return false;
   unsigned pc = c->word(0x03000e48);
-  if ((pc != 0x0822723c && pc != 0x082272cd) || c->crc32 != 0x1f1c08fb ||
+  if ((pc != 0x0822723c && pc != 0x082272cd) || !emeraldCrcIsEN0(c) ||
       !c->advanced || !c->byte(0x03000f2c) || c->byte(0x03000e41) != 1 ||
       c->word(0x0203cec8) != 0x081b9391 || c->byte(0x0203ced0) != 3 ||
       c->byte(0x0203ced3) != 11)

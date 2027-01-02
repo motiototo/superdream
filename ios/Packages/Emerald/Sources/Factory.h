@@ -1,5 +1,6 @@
 #pragma once
 #include "GameRead.h"
+#include "EmeraldVersion.h"
 #include "SlateportTent.h"
 
 typedef struct {
@@ -30,7 +31,7 @@ static inline bool factoryLocalChallenge(const GameReadPort *c, bool rental) {
 // trade board. A Summary return can use the same callbacks, but only
 // the corridor has an active field to hold.
 static inline bool factoryCorridor(const GameReadPort *c, bool rental) {
-  if (c->crc32 != 0x1f1c08fb || !c->byte(0x03000f2c) ||
+  if (!emeraldCrcIsEN0(c) || !c->byte(0x03000f2c) ||
       c->word(0x030022c8) != 0x08085ffd || !factoryLocalChallenge(c, rental))
     return false;
   if (c->half(c->word(0x03005d8c) + 4) == SlateportTentCorridor)
