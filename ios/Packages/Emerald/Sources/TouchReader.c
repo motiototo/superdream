@@ -3,6 +3,7 @@
 // what the Itemfinder is for. A tap on that tile still presses A.
 #include "GameRead.h"
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "TouchReader.h"
 #include "PyramidGrid.h"
 
@@ -28,8 +29,12 @@ typedef struct {
 
 static bool begin(Field *f) {
     const GameReadPort *c = gameReadFrame();
+    // English-only addresses. Since stage 6 regionMap() also answers for
+    // Japanese Emerald, so refuse a Japanese CRC here explicitly.
+    if (!c || emeraldCrcIsJP(c))
+      return false;
     int map = regionMap();
-    if (!c || map < 0 || gameLocked())
+    if (map < 0 || gameLocked())
       return false;
     *f = (Field){.c = c, .save = word(c, 0x03005d8c), .events = word(c, header + 4)};
     unsigned layout = word(c, header);

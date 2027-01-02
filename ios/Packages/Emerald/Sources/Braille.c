@@ -1,6 +1,7 @@
 // BPEE. A braillemessage creates its own BG0 window. No field printer,
 // substitutions or font lookup: sample six semantic points per live cell.
 #include "Game.h"
+#include "EmeraldVersion.h"
 
 enum {
   desert = 0x0618,
@@ -122,7 +123,9 @@ static bool chamber(const GameReadPort *c, BrailleState *s) {
 
 bool brailleRead(BrailleState *s, int previousMap, bool closing, bool opening) {
   const GameReadPort *c = gameReadFrame();
-  if (!s || !c || c->word(0x030022c4) != 0x08085e5d)
+  // English-only addresses. Since stage 6 regionMap() also answers for
+  // Japanese Emerald, so refuse a Japanese CRC here explicitly.
+  if (!s || !c || emeraldCrcIsJP(c) || c->word(0x030022c4) != 0x08085e5d)
     return false;
   if (!closing && !opening && !gameLocked())
     return false;

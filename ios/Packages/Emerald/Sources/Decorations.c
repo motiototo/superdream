@@ -2,6 +2,7 @@
 // Only the cartridge's decoration task can grant control of the cursor.
 #include "Decorations.h"
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "Bedroom.h"
 
 enum {
@@ -81,7 +82,9 @@ static bool piece(const GameReadPort *c, unsigned id, DecorPiece *p) {
 
 static bool baseRead(Base *b) {
   const GameReadPort *c = gameReadFrame();
-  if (!c || !c->advanced)
+  // English-only addresses. Since stage 6 regionMap() also answers for
+  // Japanese Emerald, so refuse a Japanese CRC here explicitly.
+  if (!c || !c->advanced || emeraldCrcIsJP(c))
     return false;
   unsigned save = c->word(0x03005d8c);
   if ((save & 3) || save < 0x02000000 || save > 0x02040000 - 0x27ca)

@@ -1,5 +1,6 @@
 #include "GameRead.h"
 #include "EmeraldVersion.h"
+#include "EmeraldAddrs.h"
 #include "LilycoveLady.h"
 #include "BagText.h"
 #include "Game.h"
@@ -10,7 +11,13 @@ static int half(unsigned a){return (int16_t)gameReadFrame()->half(a);}
 static unsigned word(unsigned a){return gameReadFrame()->word(a);}
 static unsigned saveBlock(void){return word(0x03005d8c);}
 static const unsigned map=0x02037318;
-bool gameLocked(void){return byte(0x03000f2c)!=0;}
+// Stage 6: gameLocked, townDoors and townActors read their addresses from
+// emeraldFieldAddrs() (EN0 table = the old literals on every cartridge but a
+// Japanese CRC). sLockFieldControls has the same address in both versions.
+bool gameLocked(void){
+    const EmeraldAddrs *A=emeraldFieldAddrs(gameReadFrame());
+    return A&&byte(A->sLockFieldControls)!=0;
+}
 bool townActive(void){
     if(word(0x030022c4)!=0x08085e5d)return false;
     unsigned p=saveBlock(),layout=word(map);
@@ -22,7 +29,9 @@ void townCells(uint16_t *out){
         *out++=half(0x02032318+2*((z+7)*35+x+7));
 }
 int townDoors(int32_t *out){
-    unsigned events=word(map+4),p=word(events+8);
+    const EmeraldAddrs *A=emeraldFieldAddrs(gameReadFrame());
+    if(!A)return 0;
+    unsigned events=word(A->gMapHeader_events),p=word(events+8);
     int n=byte(events+1);
     if(n>16)return 0;
     for(int i=0;i<n;i++,p+=8){*out++=half(p);*out++=half(p+2);}
@@ -57,10 +66,16 @@ static bool returningFromBag(unsigned index, unsigned slot, unsigned object) {
 int townActors(FieldActor *out){
     int n=0;
     bool occupied[256]={0};
+    const EmeraldAddrs *A=emeraldFieldAddrs(gameReadFrame());
+    if(!A)return 0;
+    // The exceptions below (Sootopolis layout pointer, the Bag return, the
+    // apprentice, variable graphics and the distant SaveBlock1 templates)
+    // use English-only addresses or offsets not confirmed for Japanese.
+    const bool en=A==&kEmeraldAddrsEN0;
     for(unsigned i=0;i<16;i++){
-        unsigned o=0x02037350+i*36,id=byte(o+8),slot=byte(o+4);
+        unsigned o=A->gObjectEvents+i*36,id=byte(o+8),slot=byte(o+4);
         if(!(byte(o)&1)||slot>=64)continue;
-        unsigned s=0x02020630+68*slot;
+        unsigned s=A->gSprites+68*slot;
         occupied[id]=true;
         // Sootopolis runs object 127 as the camera. The locked hero
         // remains on the shore (or their mount) while the sprite is culled.
@@ -71,8 +86,8 @@ int townActors(FieldActor *out){
           bool offscreen = byte(o + 1) & 64;
           if (!offscreen)
             continue;
-          if (id == 255 && !(word(map) == 0x08469200 && gameLocked()) &&
-              !returningFromBag(i, slot, o) && !apprenticeAvatar(i, slot, o))
+          if (id == 255 && !(en && word(A->gMapHeader) == 0x08469200 && gameLocked()) &&
+              !(en && returningFromBag(i, slot, o)) && !(en && apprenticeAvatar(i, slot, o)))
             continue;
         }
         if(id==255&&!(byte(o+2)&1))continue;
@@ -98,7 +113,7 @@ int townActors(FieldActor *out){
         }
         // Acro hops have their own timer. Retain the ordinary tile
         // interpolation above for X/Z even when the sprite is airborne.
-        unsigned graphic=objectGraphic(byte(o+5));
+        unsigned graphic=en?objectGraphic(byte(o+5)):byte(o+5);
         if((graphic==63 || graphic==91 || graphic==102 || graphic==107) &&
            ((action>=66 && action<=69) || (action>=112 && action<=123))){
             unsigned frame=half(s+58);
@@ -106,6 +121,7 @@ int townActors(FieldActor *out){
         }
         out[n++]=(FieldActor){id,x,z,byte(o+24)&15,action,px,pz,t,false,graphic};
     }
+    if(!en)return n;
     unsigned b=saveBlock(),count=byte(word(map+4));
     if (!count && hillTemplates(gameReadFrame(), b))
       count = 2;

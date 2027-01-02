@@ -255,6 +255,12 @@ struct Follow {
 }
 
 final class EmeraldProfile: GameProfile {
+  /// English rev 0 runs everything below. Japanese rev 0 runs only
+  /// sampleJapanese(): the free field on a packaged map (stage 6).
+  enum Version { case en0, jp }
+  let version: Version
+  var fieldOnly: Bool { version == .jp }
+  init(version: Version = .en0) { self.version = version }
   let encounter = Encounter()
   private var handoff = FieldHandoff()
   private(set) var footing = FieldFooting()
@@ -404,6 +410,7 @@ final class EmeraldProfile: GameProfile {
   }
   func sample() { sample(analog: false) }
   private func sample(analog: Bool) {
+    if version == .jp { return sampleJapanese() }
     if encounter.mode == 3, encounter.duel.active, encounter.duel.safari?.balls == 0,
       handoff.holdSafariExit()
     {
@@ -873,7 +880,85 @@ final class EmeraldProfile: GameProfile {
     if mirage.scripted { mirage.stage(&next) }
     poses = next
   }
+
+  // Japanese rev 0 (stage 6): field 3D only. The map, the lock and the live
+  // objects come from the C readers that select the JP address table
+  // (regionMap, regionGridSize, gameLocked, townActors, and regionCells,
+  // townDoors and shoreFootGrid through follow.reset). Nothing else is read.
+  // Every script, menu, battle, warp, vehicle and unknown state leaves the
+  // field empty, so presentation is .original and the cartridge screen shows.
+  private func sampleJapanese() {
+    func leave() {
+      player = nil
+      poses.removeAll()
+    }
+    let id = regionMap()
+    guard id >= 0 else { return leave() }
+    if id != mapID {
+      leave()
+      mapID = id
+      region = RegionStream.catalog[id]
+    }
+    locked = gameLocked()
+    var width: Int32 = 0, height: Int32 = 0
+    // Route 101 carries the English rescue scene and its own actor IDs.
+    // A map number is trusted only if the live grid has the packaged size.
+    guard id != Region.route, regionPresentationID(id) == id, !missing.contains(id),
+      id == Region.town || region != nil, regionGridSize(&width, &height),
+      id == Region.town ? (width == 20 && height == 20)
+        : (Int(width) == region?.width && Int(height) == region?.height),
+      !locked
+    else { return leave() }
+    let n = Int(townActors(&actors))
+    guard let hero = actors.prefix(n).first(where: { $0.id == 255 && !$0.distant }),
+      !hero.surfing, !hero.cycling
+    else { return leave() }
+    if player == nil { follow.reset(hero, map: region) }
+    follow.position = V2(hero.x, hero.z)
+    follow.face = hero.face
+    follow.portal = nil
+    follow.pending = 0
+    player = hero
+    follow.others = actors.prefix(n).filter { $0.id != 255 && !$0.distant }
+    var next = [Int32: Pose]()
+    for a in actors.prefix(n) where !a.distant {
+      let p = V2(a.x, a.z)
+      let id = !route && region != nil && a.id != 255 ? 1000 + a.id : a.id
+      var pose = poses[id] ?? Pose(position: p, yaw: Pose.angle(a.face))
+      let dynamicOutfit = a.id != 255 && region?.requiresLiveOutfit(a.id) == true
+      let live = Int32(a.graphic)
+      let usesModel = HumanCatalog.usesFieldModel(id, graphic: live)
+      let model = usesModel ? HumanCatalog.fieldModel(live) : nil
+      let prop = PropCatalog.liveProp(id, graphic: live)
+      if PropCatalog.missingProp(prop, actor: id, in: region) || (usesModel && model == nil)
+        || (dynamicOutfit && prop == nil
+            && (live >= 239 || HumanCatalog.url(for: id, map: mapID, live: live) == nil)) {
+        return leave()
+      }
+      let previousGraphic = pose.graphic
+      pose.graphic = live
+      if live == 94 && mapID == Region.town {
+        pose.scale = 1
+      } else if id == 255 || id >= 1000 || (1...8).contains(id) && id != 5 && id != 6 {
+        pose.scale = FieldScale.person * (model?.scale ?? 1)
+      }
+      if !pose.ride(a, toward: p, facing: a.face, from: previousGraphic) {
+        pose.stride(a, toward: p, facing: a.face)
+      }
+      let way = Pose.angle(a.face)
+      pose.leap = a.vaulting ? SIMD3(sin(way), cos(way), a.phase) : SIMD3(0, 0, -1)
+      next[id] = pose
+    }
+    poses = next
+  }
   func tick(_ pad: Pad, original: Bool) {
+    if version == .jp {
+      // No synthetic input: the player's keys reach the cartridge unchanged.
+      gameStep(pad.keys | pad.taps | pad.digital)
+      if original { player = nil }
+      sample(analog: false)
+      return
+    }
     if encounter.mode > 0 && !original {
       // A tap to advance the outgoing message cannot escape into the
       // gate. Physical input and the emulation clock are unchanged.

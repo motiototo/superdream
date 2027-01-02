@@ -1,5 +1,11 @@
 // Field readback for the exact BPEE profile. The saved map number can
 // change before the new grid arrives. Reject that intermediate state.
+//
+// Stage 6: the field core (map, layout, grid, shore) reads its addresses from
+// emeraldFieldAddrs(): the EN0 table on every cartridge except a Japanese CRC,
+// i.e. the same values as the old literals. Every other exported reader here
+// reads English-only addresses and returns its usual 'nothing here' value for
+// a Japanese CRC.
 #include "GameRead.h"
 #include "EmeraldVersion.h"
 #include "EmeraldAddrs.h"
@@ -30,31 +36,32 @@ static unsigned alternateRegion(unsigned id) {
     }
 }
 
-static unsigned mapHeader(const GameReadPort *c, unsigned id) {
+static unsigned mapHeader(const GameReadPort *c, const EmeraldAddrs *A, unsigned id) {
     unsigned group = id & 255;
     if (group >= 34) return 0;
-    unsigned table = c->word(kEmeraldAddrsEN0.gMapGroups + group * 4);
+    unsigned table = c->word(A->gMapGroups + group * 4);
     if (table < 0x08000000 || table >= 0x09000000) return 0;
     unsigned header = c->word(table + (id >> 8) * 4);
     return header >= 0x08000000 && header < 0x09000000 ? header : 0;
 }
 
-static bool loadedAlternate(const GameReadPort *c, unsigned index, unsigned save,
-                            unsigned header, unsigned layout) {
+static bool loadedAlternate(const GameReadPort *c, const EmeraldAddrs *A, unsigned index,
+                            unsigned save, unsigned header, unsigned layout) {
     return index && header && save >= 0x02000000 && save <= 0x02040000-52 &&
            !(save & 3) && c->half(save + 0x32) == index &&
-           layout == c->word(kEmeraldAddrsEN0.gMapLayouts + (index - 1) * 4) &&
-           c->word(kEmeraldAddrsEN0.gMapHeader_events) == c->word(header + 4);
+           layout == c->word(A->gMapLayouts + (index - 1) * 4) &&
+           c->word(A->gMapHeader_events) == c->word(header + 4);
 }
 
 int regionPresentationID(int map) {
     unsigned index = alternateRegion(map);
     if (!index) return map;
     const GameReadPort *c = gameReadFrame();
-    if (!c) return map;
-    unsigned save = c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr);
-    if (loadedAlternate(c, index, save, mapHeader(c, map),
-                        c->word(kEmeraldAddrsEN0.gMapHeader)) &&
+    const EmeraldAddrs *A = emeraldFieldAddrs(c);
+    if (!A) return map;
+    unsigned save = c->word(A->gSaveBlock1Ptr);
+    if (loadedAlternate(c, A, index, save, mapHeader(c, A, map),
+                        c->word(A->gMapHeader)) &&
         c->half(save + 4) == map) {
       int scene = shoalScene(map);
       return scene != map ? scene : map + 65536;
@@ -63,23 +70,27 @@ int regionPresentationID(int map) {
 }
 
 static int regionLayout(const GameReadPort *c) {
-    unsigned save = c->word(kEmeraldAddrsEN0.gSaveBlock1Ptr);
+    const EmeraldAddrs *A = emeraldFieldAddrs(c);
+    if (!A) return -1;
+    // The three layout pointers below are English ROM addresses.
+    const bool en = A == &kEmeraldAddrsEN0;
+    unsigned save = c->word(A->gSaveBlock1Ptr);
     if (save < 0x02000000 || save > 0x02040000 - 6) return -1;
     unsigned id = c->half(save + 4);
-    unsigned header = mapHeader(c, id);
+    unsigned header = mapHeader(c, A, id);
     if (!header) return -1;
-    unsigned layout = c->word(kEmeraldAddrsEN0.gMapHeader);
-    if (loadedAlternate(c, alternateRegion(id), save, header, layout)) return (int)id;
+    unsigned layout = c->word(A->gMapHeader);
+    if (loadedAlternate(c, A, alternateRegion(id), save, header, layout)) return (int)id;
     // The storm changes the lagoon's water metatiles and makes a temporary
     // reef in front of the gym. Read its real collision until the city clears.
-    if (id == 0x0700 && layout == 0x08469200 && save <= 0x02040000-52 &&
-        c->half(save+0x32) == 357 && c->word(kEmeraldAddrsEN0.gMapHeader_events) == 0x08527574)
+    if (en && id == 0x0700 && layout == 0x08469200 && save <= 0x02040000-52 &&
+        c->half(save+0x32) == 357 && c->word(A->gMapHeader_events) == 0x08527574)
         return (int)id;
     // Only the professor's lab swaps in this postgame gift table.
-    if (id == 0x401 && layout == 0x08480dac) return (int)id;
+    if (en && id == 0x401 && layout == 0x08480dac) return (int)id;
     // Route 111 without Mirage Tower is the ordinary first visit. Both
     // layouts share the same 40 x 140 field and live object coordinates.
-    if (id == 0x1a00 && layout == 0x08470bd8) return (int)id;
+    if (en && id == 0x1a00 && layout == 0x08470bd8) return (int)id;
     if (layout < 0x08000000 || layout >= 0x09000000 || layout != c->word(header))
         return -1;
     return (int)id;
@@ -88,14 +99,16 @@ static int regionLayout(const GameReadPort *c) {
 // Where the last warp leads. The cartridge writes it before the door opens or the screen fades.
 int regionDestination(void) {
     const GameReadPort *c = gameReadFrame();
-    if (!c) return -1;
+    // sWarpDestination is not in the address table for Japanese Emerald.
+    if (!c || emeraldCrcIsJP(c)) return -1;
     unsigned group = c->byte(0x020322e4), number = c->byte(0x020322e5);
     return group < 34 ? (int)(group | number << 8) : -1;
 }
 
 int regionMap(void) {
     const GameReadPort *c = gameReadFrame();
-    if (!c || c->word(kEmeraldAddrsEN0.gMain_callback2) != kEmeraldAddrsEN0.CB2_Overworld) return -1;
+    const EmeraldAddrs *A = emeraldFieldAddrs(c);
+    if (!A || c->word(A->gMain_callback2) != A->CB2_Overworld) return -1;
     return regionLayout(c);
 }
 
@@ -110,8 +123,12 @@ void regionCells(uint16_t *out, int count) {
   if (map < 0)
     return;
   const GameReadPort *c = gameReadFrame();
-  unsigned layout = c->word(kEmeraldAddrsEN0.gMapHeader);
+  const EmeraldAddrs *A = emeraldFieldAddrs(c);
+  if (!A)
+    return;
+  unsigned layout = c->word(A->gMapHeader);
   unsigned w = c->word(layout), h = c->word(layout + 4);
+  // pyramidGridSize already refuses anything but English rev 0.
   if (map == PyramidFloorMap && !pyramidGridSize(c, &w, &h))
     return;
   if (!w || !h || w > 1024 || h > 1024 || w * h != count ||
@@ -119,25 +136,44 @@ void regionCells(uint16_t *out, int count) {
     return;
   for (unsigned z = 0; z < h; z++)
     for (unsigned x = 0; x < w; x++)
-      *out++ = c->half(kEmeraldAddrsEN0.sBackupMapData + 2 * ((z + 7) * (w + 15) + x + 7));
+      *out++ = c->half(A->sBackupMapData + 2 * ((z + 7) * (w + 15) + x + 7));
+}
+
+// The live layout's width and height, for a caller that must compare them
+// with a packaged map before trusting a map number (stage 6, Japanese field).
+bool regionGridSize(int *width, int *height) {
+  int map = regionMap();
+  const GameReadPort *c = gameReadFrame();
+  const EmeraldAddrs *A = emeraldFieldAddrs(c);
+  if (!width || !height || map < 0 || !A || map == PyramidFloorMap)
+    return false;
+  unsigned layout = c->word(A->gMapHeader);
+  unsigned w = c->word(layout), h = c->word(layout + 4);
+  if (!w || !h || w > 1024 || h > 1024 || (w + 15) * (h + 14) > 10240)
+    return false;
+  *width = (int)w;
+  *height = (int)h;
+  return true;
 }
 
 bool regionTileSolid(int mapID, int x, int z) {
     const GameReadPort *c = gameReadFrame();
-    if (!c || mapID < 0 || regionLayout(c) != mapID) return false;
-    unsigned layout = c->word(kEmeraldAddrsEN0.gMapHeader);
+    const EmeraldAddrs *A = emeraldFieldAddrs(c);
+    if (!A || mapID < 0 || regionLayout(c) != mapID) return false;
+    unsigned layout = c->word(A->gMapHeader);
     unsigned w = c->word(layout), h = c->word(layout + 4);
     if (mapID == PyramidFloorMap && !pyramidGridSize(c, &w, &h))
       return false;
     if (x < 0 || z < 0 || x >= (int)w || z >= (int)h ||
         (w + 15) * (h + 14) > 10240)
       return false;
-    return c->half(EMERALD_EN0_SBACKUPMAPDATA + 2*((z+7)*(w+15)+x+7)) & 0xc00;
+    return c->half(A->sBackupMapData + 2*((z+7)*(w+15)+x+7)) & 0xc00;
 }
 
 int regionProps(int mapID, FieldProp *result, int capacity) {
     const GameReadPort *c = gameReadFrame();
-    if (!c || !result || capacity <= 0 || mapID < 0)
+    // SaveBlock1 templates, flags and berry trees: not confirmed for JP.
+    if (!c || !result || capacity <= 0 || mapID < 0 || emeraldCrcIsJP(c))
       return 0;
     int live = regionLayout(c);
     if (live != mapID &&
@@ -220,7 +256,7 @@ static int fieldCall(const GameReadPort *c, bool flash, unsigned *mon) {
 // trainer. Generic field moves, the Party UI and battles keep their own path.
 int fieldObstacleRead(FieldObstacle *out) {
     const GameReadPort *c = gameReadFrame();
-    if (!out || !c || !gameLocked()) return 0;
+    if (!out || !c || emeraldCrcIsJP(c) || !gameLocked()) return 0;
     unsigned phase, graphic, partner = 0;
     switch (c->word(0x03000e48)) {
     case 0: { // Flash is invoked from Party, before setflashradius.
@@ -290,7 +326,7 @@ int fieldObstacleRead(FieldObstacle *out) {
 
 int ferryPassenger(void) {
     const GameReadPort *c = gameReadFrame();
-    if (!c || !gameLocked()) return -1;
+    if (!c || emeraldCrcIsJP(c) || !gameLocked()) return -1;
     switch (regionMap()) {
     case 0x1300: case 0x1400: case 0x1500: case 0x0b00:
     case 0x1600: case 0x1700: case 0x1800: break;
@@ -315,8 +351,10 @@ int ferryPassenger(void) {
 // Return elapsed boarding ticks so a mid-script restore is deterministic.
 int linerPassenger(int localID, FieldActor *out) {
   const GameReadPort *c = gameReadFrame();
+  if (!c || emeraldCrcIsJP(c))
+    return -1;
   int map = regionMap();
-  if (!out || !c || !gameLocked() || (map != 0x0909 && map != 0x0a0d))
+  if (!out || !gameLocked() || (map != 0x0909 && map != 0x0a0d))
     return -1;
   unsigned pc = c->word(0x03000e48), pause = c->half(0x020375c8);
   if ((pc != 0x082721e5 && pc != 0x082721ef) || pause > 60 ||
@@ -352,8 +390,9 @@ int linerPassenger(int localID, FieldActor *out) {
 // shallows and elevated bridges open. Never alter the map in the core.
 void shoreFootGrid(uint16_t *cells, int count) {
     const GameReadPort *c = gameReadFrame();
-    if (!cells || count <= 0 || count > 10240 || !c || regionMap() < 0) return;
-    unsigned layout = c->word(kEmeraldAddrsEN0.gMapHeader), traits[2];
+    const EmeraldAddrs *A = emeraldFieldAddrs(c);
+    if (!cells || count <= 0 || count > 10240 || !A || regionMap() < 0) return;
+    unsigned layout = c->word(A->gMapHeader), traits[2];
     for (int k=0; k<2; ++k) {
         unsigned set = c->word(layout + 16 + 4*k);
         if (set < 0x08000000 || set >= 0x09000000) return;
@@ -375,7 +414,8 @@ void shoreFootGrid(uint16_t *cells, int count) {
 // actual task and jump counter so a mid-jump reload resumes in the air.
 int fieldSurfRead(SurfState *out) {
     const GameReadPort *c = gameReadFrame();
-    if (!out || !c || c->word(kEmeraldAddrsEN0.gMain_callback2) != kEmeraldAddrsEN0.CB2_Overworld) return 0;
+    if (!out || !c || emeraldCrcIsJP(c) ||
+        c->word(kEmeraldAddrsEN0.gMain_callback2) != kEmeraldAddrsEN0.CB2_Overworld) return 0;
     unsigned flags = c->byte(kEmeraldAddrsEN0.gPlayerAvatar_flags);
     bool swimming = flags & 8, diving = (flags & 16) && c->byte(kEmeraldAddrsEN0.gMapHeader+23) == 5;
     if (!swimming && !diving && !gameLocked()) return 0;
@@ -435,7 +475,7 @@ int fieldSurfRead(SurfState *out) {
 // restore, including the one held frame at the change of scenery.
 int fieldCableRead(FieldCable *out) {
     const GameReadPort *c = gameReadFrame();
-    if (!c || !out) return 0;
+    if (!c || !out || emeraldCrcIsJP(c)) return 0;
     unsigned script = c->word(0x03000e48);
     int source = script == 0x0822ab65 ? 19 : script == 0x0822ac99 ? 0x113 : -1;
     if (source < 0 || regionLayout(c) != source) return 0;
@@ -467,7 +507,7 @@ int fieldCableRead(FieldCable *out) {
 // transition. During braking it stops, and the two child tasks take over.
 int truckFrame(void) {
     const GameReadPort *c = gameReadFrame();
-    if (!c || regionMap() != 0x2819 || !gameLocked()) return -1;
+    if (!c || emeraldCrcIsJP(c) || regionMap() != 0x2819 || !gameLocked()) return -1;
     unsigned task = kEmeraldAddrsEN0.gTasks + 4 * 40;
     if (c->byte(task + 4) != 1 || c->word(task) != 0x080fb36d) return -1;
     int age = c->half(task + 10);
@@ -586,7 +626,7 @@ static bool padArrival(const GameReadPort *c, unsigned parent, unsigned spin,
   unsigned events = c->word(kEmeraldAddrsEN0.gMapHeader_events);
   unsigned index = c->byte(0x020322e6);
   if (b > 0x02040000 - 7 || c->half(0x020322e4) != map ||
-      c->byte(b + 6) != index || events != c->word(mapHeader(c, map) + 4) ||
+      c->byte(b + 6) != index || events != c->word(mapHeader(c, &kEmeraldAddrsEN0, map) + 4) ||
       index >= c->byte(events + 1))
     return false;
   unsigned goal = c->word(events + 8) + 8 * index;
@@ -736,7 +776,7 @@ int fieldDoorExit(RegionPhase phase, FieldActor *anchor) {
   else
     return -1;
   unsigned events = c->word(kEmeraldAddrsEN0.gMapHeader_events);
-  if (regionLayout(c) != map || c->word(mapHeader(c, map) + 4) != events)
+  if (regionLayout(c) != map || c->word(mapHeader(c, &kEmeraldAddrsEN0, map) + 4) != events)
     return -1;
   for (unsigned i = 0; i < 16; ++i) {
     unsigned o = kEmeraldAddrsEN0.gObjectEvents + i * 36;
@@ -829,7 +869,8 @@ static bool retiringCaption(const GameReadPort *c, unsigned bg) {
 
 RegionPhase regionReadPhase(WarpPad *landing) {
   const GameReadPort *c = gameReadFrame();
-  if (!c)
+  // Callbacks, script and task pointers below are English ROM addresses.
+  if (!c || emeraldCrcIsJP(c))
     return RegionIdle;
   unsigned callback = c->word(EMERALD_EN0_GMAIN_CALLBACK2);
   if (facilityEntry(c, callback))
@@ -1256,6 +1297,8 @@ RegionPhase regionReadPhase(WarpPad *landing) {
 // script. Read only the four BPEE tasks on their actual source floors.
 // An arbitrary lock, hidden trainer or map warp does not imply a spring.
 int fieldSpringRead(SpringState *out) {
+    const GameReadPort *jp = gameReadFrame();
+    if (!jp || emeraldCrcIsJP(jp)) return 0;
     int mapID = regionMap();
     if (!out || (mapID != 0x104 && mapID != 0x204) || !gameLocked()) return 0;
     const GameReadPort *c = gameReadFrame();
@@ -1300,6 +1343,8 @@ int fieldSpringRead(SpringState *out) {
 
 SpringTrainers fieldSpringTrainers(void) {
     SpringTrainers state = {0};
+    const GameReadPort *jp = gameReadFrame();
+    if (!jp || emeraldCrcIsJP(jp)) return state;
     int mapID = regionMap();
     if (mapID != 0x104 && mapID != 0x204) return state;
     const GameReadPort *c = gameReadFrame();
@@ -1408,6 +1453,8 @@ static int summitAction(const GameReadPort *c) {
 // from each wait instruction, including restores halfway through a cry.
 // Advancing text faster never accelerates the cutscene.
 int fieldAwakeningFrame(void) {
+    const GameReadPort *jp = gameReadFrame();
+    if (!jp || emeraldCrcIsJP(jp)) return -1;
     const int map = regionMap();
     const bool sea = map == 0x2418;
     if (!gameLocked()) return -1;
@@ -1547,7 +1594,7 @@ static int calderaMovie(const GameReadPort *c, bool arrival) {
 
 int fieldCalderaRead(CalderaState *out) {
     const GameReadPort *c = gameReadFrame();
-    if (!out || !c || c->word(kEmeraldAddrsEN0.gMapHeader) != 0x08469200 ||
+    if (!out || !c || emeraldCrcIsJP(c) || c->word(kEmeraldAddrsEN0.gMapHeader) != 0x08469200 ||
         regionLayout(c) != 0x0700) return 0;
     unsigned cb = c->word(kEmeraldAddrsEN0.gMain_callback2);
     unsigned pc = c->word(0x03000e48);

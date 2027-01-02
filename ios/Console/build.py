@@ -109,7 +109,11 @@ class Package:
             "modelImport",
         }:
             raise ValueError(f'Unknown settings for {name}')
-        self.entry = identifier(config['entry'])
+        # One entry type, or a list of them (one GamePackage per revision).
+        entry = config['entry']
+        self.entries = [identifier(e) for e in (entry if isinstance(entry, list) else [entry])]
+        if not self.entries or len(set(self.entries)) != len(self.entries):
+            raise ValueError(f'empty or duplicate entry for {name}')
         self.style = identifier(config['style'])
         self.demo = config.get('demo')
         self.tools = config.get('tools', [])
@@ -215,7 +219,7 @@ def registry(games, catalog=None):
     pins = ('[\n' + ',\n'.join(rows) + '\n].filter { key, _ in installed.contains { $0.revision == key } }'
             if rows else '[:]')
     imports = ''.join(f'import {p.name}\n' for p in games)
-    entries = ', '.join(f'{p.entry}.self' for p in games)
+    entries = ', '.join(f'{e}.self' for p in games for e in p.entries)
     return f'import CartridgeUI\n{imports}\nlet installed: [GamePackage.Type] = [{entries}]\n@MainActor let published: [String: PackDownload] = {pins}\n'
 
 

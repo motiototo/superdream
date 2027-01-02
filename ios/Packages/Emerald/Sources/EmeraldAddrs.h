@@ -5,8 +5,10 @@
 // Field-3D addresses per cartridge version. EN0 values are the literals the
 // readers have always used. JP values are filled only where the runtime trace
 // confirmed them; plausible and unknown entries are 0 (disabled).
-// No reader uses the JP table yet: emeraldAddrs() still answers only for
-// English rev 0, so Japanese Emerald stays on the classic player.
+// emeraldAddrs() still answers only for English rev 0. Since stage 6 the
+// field readers (Region.c field core, Emerald.c actors) select a table at
+// run time with emeraldFieldAddrs(): JP gets the JP table only when every
+// entry is confirmed and the header says BPEJ rev 0.
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
@@ -36,6 +38,8 @@
 #define EMERALD_EN0_GPALETTEFADE_BYTE7     0x02037fdbu // #21 ewram
 #define EMERALD_EN0_HEADER_GAMECODE        0x080000acu // #22 header
 #define EMERALD_EN0_HEADER_REVISION        0x080000bcu // #22 header
+#define EMERALD_EN0_SLOCKFIELDCONTROLS     0x03000f2cu // #23 iwram
+#define EMERALD_EN0_GSPRITES               0x02020630u // #24 ewram
 
 // Japanese rev 0. 0 = not confirmed; the candidate is in the comment.
 #define EMERALD_JP_GMAIN                   0x03002360u // #1 confirmed
@@ -61,6 +65,8 @@
 #define EMERALD_JP_GPALETTEFADE_BYTE7      0x02037c7bu // #21 confirmed
 #define EMERALD_JP_HEADER_GAMECODE         0x080000acu // #22 confirmed
 #define EMERALD_JP_HEADER_REVISION         0x080000bcu // #22 confirmed
+#define EMERALD_JP_SLOCKFIELDCONTROLS      0x03000f2cu // #23 confirmed
+#define EMERALD_JP_GSPRITES                0x020205acu // #24 confirmed
 
 // 1 = the JP value above is confirmed and usable. Needed because offset
 // fields (e.g. SaveBlock1_pos) are legitimately 0.
@@ -87,6 +93,36 @@
 #define EMERALD_JP_HAS_GPALETTEFADE_BYTE7     1
 #define EMERALD_JP_HAS_HEADER_GAMECODE        1
 #define EMERALD_JP_HAS_HEADER_REVISION        1
+#define EMERALD_JP_HAS_SLOCKFIELDCONTROLS     1
+#define EMERALD_JP_HAS_GSPRITES               1
+
+// 1 = every JP entry is confirmed, so the field readers may use the JP table.
+#define EMERALD_JP_FIELD_READY \
+  (EMERALD_JP_HAS_GMAIN && \
+   EMERALD_JP_HAS_GMAIN_CALLBACK2 && \
+   EMERALD_JP_HAS_CB2_OVERWORLD && \
+   EMERALD_JP_HAS_CB1_OVERWORLD && \
+   EMERALD_JP_HAS_GSAVEBLOCK1PTR && \
+   EMERALD_JP_HAS_SAVEBLOCK1_POS && \
+   EMERALD_JP_HAS_SAVEBLOCK1_LOCATION && \
+   EMERALD_JP_HAS_SAVEBLOCK1_MAPLAYOUTID && \
+   EMERALD_JP_HAS_GMAPHEADER && \
+   EMERALD_JP_HAS_GMAPHEADER_EVENTS && \
+   EMERALD_JP_HAS_GMAPGROUPS && \
+   EMERALD_JP_HAS_GMAPLAYOUTS && \
+   EMERALD_JP_HAS_GOBJECTEVENTS && \
+   EMERALD_JP_HAS_OBJECTEVENT_FACING && \
+   EMERALD_JP_HAS_GSAVEBLOCK2PTR && \
+   EMERALD_JP_HAS_GPOKEMONSTORAGEPTR && \
+   EMERALD_JP_HAS_GTASKS && \
+   EMERALD_JP_HAS_GPLAYERAVATAR_FLAGS && \
+   EMERALD_JP_HAS_GPLAYERAVATAR_SPRITEID && \
+   EMERALD_JP_HAS_SBACKUPMAPDATA && \
+   EMERALD_JP_HAS_GPALETTEFADE_BYTE7 && \
+   EMERALD_JP_HAS_HEADER_GAMECODE && \
+   EMERALD_JP_HAS_HEADER_REVISION && \
+   EMERALD_JP_HAS_SLOCKFIELDCONTROLS && \
+   EMERALD_JP_HAS_GSPRITES)
 
 typedef struct EmeraldAddrs {
   uint32_t gMain; // #1 gMain (+0 callback1)
@@ -112,6 +148,8 @@ typedef struct EmeraldAddrs {
   uint32_t gPaletteFade_byte7; // #21 gPaletteFade +7 (LiveTerrain tests bit7)
   uint32_t header_gameCode; // #22 cartridge header game code
   uint32_t header_revision; // #22 cartridge header revision byte
+  uint32_t sLockFieldControls; // #23 sLockFieldControls (u8, nonzero while a field script holds the controls; Emerald.c gameLocked)
+  uint32_t gSprites; // #24 gSprites (struct Sprite x 65, 68 bytes; +0x20 x, +0x22 y, +0x2e data[0], +0x3e flags)
 } EmeraldAddrs;
 
 static const EmeraldAddrs kEmeraldAddrsEN0 = {
@@ -138,6 +176,8 @@ static const EmeraldAddrs kEmeraldAddrsEN0 = {
   .gPaletteFade_byte7     = EMERALD_EN0_GPALETTEFADE_BYTE7,
   .header_gameCode        = EMERALD_EN0_HEADER_GAMECODE,
   .header_revision        = EMERALD_EN0_HEADER_REVISION,
+  .sLockFieldControls     = EMERALD_EN0_SLOCKFIELDCONTROLS,
+  .gSprites               = EMERALD_EN0_GSPRITES,
 };
 
 static const EmeraldAddrs kEmeraldAddrsJP = {
@@ -164,6 +204,8 @@ static const EmeraldAddrs kEmeraldAddrsJP = {
   .gPaletteFade_byte7     = EMERALD_JP_GPALETTEFADE_BYTE7,
   .header_gameCode        = EMERALD_JP_HEADER_GAMECODE,
   .header_revision        = EMERALD_JP_HEADER_REVISION,
+  .sLockFieldControls     = EMERALD_JP_SLOCKFIELDCONTROLS,
+  .gSprites               = EMERALD_JP_GSPRITES,
 };
 
 // Table for a version; NULL for EmeraldUnknown. For future use: callers
@@ -185,6 +227,20 @@ static inline const EmeraldAddrs *emeraldAddrsForVersion(EmeraldVersion v) {
 // weaker guard keep it and read kEmeraldAddrsEN0 directly.
 static inline const EmeraldAddrs *emeraldAddrs(const GameReadPort *c) {
   return c && emeraldIsEN0(c) ? &kEmeraldAddrsEN0 : NULL;
+}
+
+// Field readers only (stage 6). These readers never checked the version:
+// they read the English literals on every cartridge. Keep exactly that for
+// every cartridge whose CRC is not the Japanese one (EN0 table, same
+// values as the old literals). A Japanese CRC gets the JP table only when
+// the header is BPEJ rev 0 and every JP entry is confirmed; otherwise NULL,
+// and the reader returns its usual 'nothing here' value.
+static inline const EmeraldAddrs *emeraldFieldAddrs(const GameReadPort *c) {
+  if (!c)
+    return NULL;
+  if (!emeraldCrcIsJP(c))
+    return &kEmeraldAddrsEN0;
+  return EMERALD_JP_FIELD_READY && emeraldVersion(c) == EmeraldJP ? &kEmeraldAddrsJP : NULL;
 }
 
 // Compile-time checks: EN0 equals the original literals, the header fields
@@ -217,7 +273,9 @@ EMERALD_ADDRS_ASSERT(EMERALD_EN0_SBACKUPMAPDATA == 0x02032318u, "sBackupMapData 
 EMERALD_ADDRS_ASSERT(EMERALD_EN0_GPALETTEFADE_BYTE7 == 0x02037fdbu, "gPaletteFade_byte7 EN0");
 EMERALD_ADDRS_ASSERT(EMERALD_EN0_HEADER_GAMECODE == 0x080000acu, "header_gameCode EN0");
 EMERALD_ADDRS_ASSERT(EMERALD_EN0_HEADER_REVISION == 0x080000bcu, "header_revision EN0");
+EMERALD_ADDRS_ASSERT(EMERALD_EN0_SLOCKFIELDCONTROLS == 0x03000f2cu, "sLockFieldControls EN0");
+EMERALD_ADDRS_ASSERT(EMERALD_EN0_GSPRITES == 0x02020630u, "gSprites EN0");
 EMERALD_ADDRS_ASSERT(EMERALD_EN0_HEADER_GAMECODE == EMERALD_HEADER_CODE, "header code");
 EMERALD_ADDRS_ASSERT(EMERALD_EN0_HEADER_REVISION == EMERALD_HEADER_REVISION, "header revision");
-EMERALD_ADDRS_ASSERT(sizeof(EmeraldAddrs) == 23 * sizeof(uint32_t), "layout");
+EMERALD_ADDRS_ASSERT(sizeof(EmeraldAddrs) == 25 * sizeof(uint32_t), "layout");
 #undef EMERALD_ADDRS_ASSERT

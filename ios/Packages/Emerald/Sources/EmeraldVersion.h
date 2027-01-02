@@ -4,8 +4,9 @@
 #include "GameRead.h"
 
 // The single place that knows cartridge identities. Readers keep asking for
-// English rev 0 exactly as before. Japanese Emerald is recognised here but no
-// reader accepts it yet, so it stays on the classic player.
+// English rev 0 exactly as before. Since stage 6 the field readers also accept
+// Japanese Emerald through emeraldFieldAddrs() (EmeraldAddrs.h); every other
+// reader either checks English rev 0 or refuses a Japanese CRC outright.
 //
 // The narrow predicates exist so each call site keeps exactly the checks it
 // had: CRC only, header only, or both. Do not swap one for another.
@@ -28,6 +29,12 @@ static inline bool emeraldCrc32IsEN0(uint32_t crc) {
 }
 static inline bool emeraldCrcIsEN0(const GameReadPort *c) {
   return emeraldCrc32IsEN0(c->crc32);
+}
+// CRC32 of the whole cartridge matches Japanese rev 0. Used to refuse, never
+// to accept: a reader that reads English-only addresses returns its usual
+// 'nothing here' value for this CRC. Accepting JP needs emeraldVersion().
+static inline bool emeraldCrcIsJP(const GameReadPort *c) {
+  return c->crc32 == EMERALD_CRC32_JP;
 }
 // Header game code is BPEE. Says nothing about the revision byte.
 static inline bool emeraldCodeIsBPEE(const GameReadPort *c) {

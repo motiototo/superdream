@@ -1,6 +1,7 @@
 #include "GameRead.h"
 #include "TunnelExit.h"
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "BagText.h"
 #include "PartyName.h"
 #include "PartyRoster.h"
@@ -207,7 +208,9 @@ bool tunnelExitRead(TunnelFrame *out) {
     const GameReadPort *c = gameReadFrame();
     if (!out) return false;
     *out = (TunnelFrame){0};
-    if (!c || word(c, fieldMove) != useDig || word(c, partyMenu + 4) != 0x080860c9) return false;
+    // English-only addresses. Since stage 6 regionMap() also answers for
+    // Japanese Emerald, so refuse a Japanese CRC here explicitly.
+    if (!c || emeraldCrcIsJP(c) || word(c, fieldMove) != useDig || word(c, partyMenu + 4) != 0x080860c9) return false;
     unsigned cb = word(c, mainCallback), save = word(c, 0x03005d8c);
     if (save < 0x02000000 || save > 0x0203ffd0) return false;
     unsigned slot = byte(c, partyMenu + 13), mon = member(c, slot);

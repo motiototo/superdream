@@ -136,6 +136,9 @@ int regionDestination(void);
 bool journeyAt(int area,int x,int z,int callback);
 void journeyClock(bool fixed);
 void regionCells(uint16_t *out, int count);
+// Live layout width and height (stage 6; the Japanese field compares them
+// with the packaged map before trusting a map number).
+bool regionGridSize(int *width, int *height);
 
 // Decoded from Emerald's live field printer and script task. No game state is written.
 typedef struct {

@@ -1,6 +1,7 @@
 // English Emerald. Only the Party field callbacks own these effects.
 // The last selected move and gFieldEffectArguments both survive completion.
 #include "Game.h"
+#include "EmeraldVersion.h"
 #include "PartyRoster.h"
 
 enum {
@@ -125,7 +126,9 @@ bool fieldBloomRead(BloomFrame *out) {
   if (!out)
     return false;
   *out = (BloomFrame){.opacity = 1};
-  if (!c || c->word(party + 4) != 0x080860c9 || c->byte(party + 12))
+  // English-only addresses. Since stage 6 regionMap() also answers for
+  // Japanese Emerald, so refuse a Japanese CRC here explicitly.
+  if (!c || emeraldCrcIsJP(c) || c->word(party + 4) != 0x080860c9 || c->byte(party + 12))
     return false;
   unsigned move = c->word(0x0203ceec), cb = c->word(0x030022c4);
   if (move != BloomUseScent && move != BloomUseTeleport)

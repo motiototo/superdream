@@ -5,7 +5,8 @@
 // Same values as EmeraldAddrs.h. EN0 values are the literals the Swift
 // readers use today. JP values are filled only where the runtime trace
 // confirmed them; every other JP entry is 0 and absent from jpConfirmed.
-// Nothing may select the JP table while Japanese Emerald stays classic.
+// Swift selects no table at run time: the Japanese field path reads the
+// cartridge only through the C readers (emeraldFieldAddrs in EmeraldAddrs.h).
 
 struct EmeraldAddressTable: Equatable {
   let gMain: UInt32 // #1 iwram, gMain (+0 callback1)
@@ -31,6 +32,8 @@ struct EmeraldAddressTable: Equatable {
   let gPaletteFade_byte7: UInt32 // #21 ewram, gPaletteFade +7 (LiveTerrain tests bit7)
   let header_gameCode: UInt32 // #22 header, cartridge header game code
   let header_revision: UInt32 // #22 header, cartridge header revision byte
+  let sLockFieldControls: UInt32 // #23 iwram, sLockFieldControls (u8, nonzero while a field script holds the controls; Emerald.c gameLocked)
+  let gSprites: UInt32 // #24 ewram, gSprites (struct Sprite x 65, 68 bytes; +0x20 x, +0x22 y, +0x2e data[0], +0x3e flags)
 
   // English rev 0.
   static let en0 = EmeraldAddressTable(
@@ -56,7 +59,9 @@ struct EmeraldAddressTable: Equatable {
     sBackupMapData: 0x02032318,
     gPaletteFade_byte7: 0x02037fdb,
     header_gameCode: 0x080000ac,
-    header_revision: 0x080000bc)
+    header_revision: 0x080000bc,
+    sLockFieldControls: 0x03000f2c,
+    gSprites: 0x02020630)
 
   // Japanese rev 0. 0 = not confirmed (disabled).
   static let jp = EmeraldAddressTable(
@@ -82,7 +87,9 @@ struct EmeraldAddressTable: Equatable {
     sBackupMapData: 0x02031fb8,
     gPaletteFade_byte7: 0x02037c7b,
     header_gameCode: 0x080000ac,
-    header_revision: 0x080000bc)
+    header_revision: 0x080000bc,
+    sLockFieldControls: 0x03000f2c,
+    gSprites: 0x020205ac)
 
   // Fields whose JP value is confirmed. Needed because offset fields
   // (e.g. SaveBlock1_pos) are legitimately 0.
@@ -109,8 +116,10 @@ struct EmeraldAddressTable: Equatable {
     "sBackupMapData",
     "gPaletteFade_byte7",
     "header_gameCode",
-    "header_revision"
+    "header_revision",
+    "sLockFieldControls",
+    "gSprites"
   ]
 
-  static let fieldCount = 23
+  static let fieldCount = 25
 }

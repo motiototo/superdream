@@ -106,12 +106,17 @@ enum Profiles {
   // CRC32 of English rev 0. Same value as EMERALD_CRC32_EN0 in EmeraldVersion.h;
   // the Swift readers compare against this instead of repeating the literal.
   static let emeraldCRC32EN0: UInt32 = 0x1f1c_08fb
-  // Japanese Emerald (BPEJ): known, not enhanced, not in registry -> classic player.
+  // Japanese Emerald (BPEJ rev 0): field 3D only (stage 6). Its profile reads
+  // the map, the lock and the live objects through the audited C readers;
+  // every other screen keeps the original video. Same pack format and map IDs.
   static let emeraldJP = "d7cf8f156ba9c455d164e1ea780a6bf1945465c2"
   static let registry: [String: Enhancement] = [
     emerald: Enhancement(
       pack: .littleroot, manifest: "scene.json",
-      label: "Enhanced", makeProfile: { EmeraldProfile() })
+      label: "Enhanced", makeProfile: { EmeraldProfile() }),
+    emeraldJP: Enhancement(
+      pack: .littleroot, manifest: "scene.json",
+      label: "Enhanced field", makeProfile: { EmeraldProfile(version: .jp) }),
   ]
 }
 final class Session {
@@ -139,6 +144,9 @@ final class Session {
   private(set) var profile: GameProfile?
   private(set) var cartridge: Cartridge
   private(set) var rate = 59.7275
+  // Japanese Emerald: no opening, clock, panels, dialogue or paired battle.
+  // Their readers are English-only, so the cartridge keeps those screens.
+  private var fieldOnly: Bool { (profile as? EmeraldProfile)?.fieldOnly == true }
   // Presentation belongs to the game. A cold pipeline may delay its
   // display, but must never change that choice to the cartridge picture.
   var drawable: (() -> Bool)?
@@ -253,7 +261,7 @@ final class Session {
       gameStep(0)
     #endif
     profile?.sample()
-    if profile is EmeraldProfile { opening.sample(); clock.sample() }
+    if profile is EmeraldProfile && !fieldOnly { opening.sample(); clock.sample() }
   }
   private func load(_ url: URL) throws {
     let data = try Data(contentsOf: url)
@@ -275,6 +283,10 @@ final class Session {
     try data.write(to: resume, options: .atomic)
   }
   private func advance(_ profile: GameProfile) {
+    if fieldOnly {
+      profile.tick(pad, original: original)
+      return
+    }
     if !original && pair.active {
       profile.tick(pair.input(pad), original: false)
     } else if !original, let key = clock.input(pad) {
@@ -318,6 +330,10 @@ final class Session {
     return true
   }
   private func sampleOverlays(_ profile: GameProfile) {
+    if fieldOnly {
+      dialogue.reset()
+      return
+    }
     if samplePair(profile) {
       dialogue.reset()
       if panels.visible { panels.reset() }
